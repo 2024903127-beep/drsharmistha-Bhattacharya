@@ -94,6 +94,9 @@ export default async function ServicePage({ params }: P) {
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ivory/10 pt-4 text-xs text-ivory/65">
             <span className="font-semibold text-gold">Medically Authored &amp; Reviewed:</span>
             <span>Dr. Sharmistha Bhattacharyya · MBBS, MS (Surgery), MCh Plastic Surgery (AIIMS New Delhi) · IAAPS · APSI · ISAPS</span>
+            <Link href="/about-dr-sharmistha#credentials" className="text-gold/90 underline underline-offset-4 hover:text-gold">
+              View verified certificates →
+            </Link>
           </div>
         </div>
         <div className="gold-line w-full" />

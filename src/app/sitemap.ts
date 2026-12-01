@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
 import { services, flagship, articles } from "@/lib/content";
 import { locations } from "@/lib/locations";
+import { CERTIFICATES, FEATURED_CERTIFICATES } from "@/lib/certificates";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -9,15 +10,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
     path: string,
     priority: number,
     changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] = "monthly",
-    lastModified = now
-  ) => ({ url: `${site.url}${path}`, lastModified, priority, changeFrequency });
+    lastModified = now,
+    images?: string[]
+  ) => ({ url: `${site.url}${path}`, lastModified, priority, changeFrequency, ...(images ? { images } : {}) });
 
   return [
     // ── Tier 1: highest-value pages ──────────────────────────────
-    e("/", 1.0, "weekly"),
+    e("/", 1.0, "weekly", now, [
+      `${site.url}/assets/doctor.jpg`,
+      ...FEATURED_CERTIFICATES.map((c) => `${site.url}${c.src}`),
+    ]),
     e("/services", 0.95, "weekly"),
     e("/book-consultation", 0.95, "weekly"),
-    e("/about-dr-sharmistha", 0.9, "monthly"),
+    e("/about-dr-sharmistha", 0.9, "monthly", now, [
+      `${site.url}/assets/doctor.jpg`,
+      ...CERTIFICATES.map((c) => `${site.url}${c.src}`),
+    ]),
 
     // ── Tier 2: discovery, locations & guides ─────────────────────
     e("/locations", 0.85, "monthly"),

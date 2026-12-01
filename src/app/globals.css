@@ -323,3 +323,23 @@
 .skeleton { background: linear-gradient(90deg, #eef3ee 25%, #f7faf6 50%, #eef3ee 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 12px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .pad-scroll { -webkit-overflow-scrolling: touch; }
+
+/* ── Calm verified certificate strip (hover/focus pausable, Safari-safe GPU) ── */
+@keyframes cert-marquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+.cert-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cert-marquee 72s linear infinite;
+  will-change: transform;
+}
+.cert-marquee-wrap:hover .cert-marquee-track,
+.cert-marquee-wrap:focus-within .cert-marquee-track,
+.cert-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cert-marquee-track { animation: none; }
+}

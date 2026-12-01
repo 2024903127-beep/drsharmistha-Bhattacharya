@@ -85,8 +85,8 @@ export default async function ArticlePage({ params }: P) {
               IAAPS · APSI · ISAPS Aesthetic Fellow · Surgical Care at Accord Super Speciality Hospital (NABH Accredited)
             </p>
           </div>
-          <Link href="/about-dr-sharmistha" className="btn btn-line !min-h-9 !px-3.5 text-xs shrink-0">
-            Surgeon profile →
+          <Link href="/about-dr-sharmistha#credentials" className="btn btn-line !min-h-9 !px-3.5 text-xs shrink-0">
+            Verified credentials &amp; profile →
           </Link>
         </div>
 

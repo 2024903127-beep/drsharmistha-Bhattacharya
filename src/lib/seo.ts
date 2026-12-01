@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { site } from "./site";
+import { CERTIFICATES } from "./certificates";
 
 // ─── Core meta builder ────────────────────────────────────────────────────────
 export function buildMeta(o: {
@@ -173,6 +174,41 @@ export const physicianLd = {
       name: "ISAPS International Aesthetic Fellowship",
       credentialCategory: "fellowship",
     },
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: "Intensive Microvascular Surgery Laboratory Training (< 1.0 mm anastomoses)",
+      credentialCategory: "certificate",
+      recognizedBy: { "@type": "Organization", name: "Ganga Microsurgery Training Institute, Coimbatore" },
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: "AIIMS Critical Care Course (ACCC) & Orthognathic 3D Surgical Training",
+      credentialCategory: "certificate",
+      recognizedBy: { "@type": "Organization", name: "All India Institute of Medical Sciences (AIIMS), New Delhi" },
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: "Aesthetic & Functional Rhinoplasty Live Surgery Update (4 CME Credit Hours)",
+      credentialCategory: "certificate",
+      recognizedBy: { "@type": "Organization", name: "5th International Rhinoplasty Congress & Rajasthan Medical Council" },
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: "Aesthetic Surgery Training in Body Contouring Workshop",
+      credentialCategory: "certificate",
+      recognizedBy: { "@type": "Organization", name: "Personiks Aesthetics Academy & Cocoona Aesthetics Academy Dubai" },
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: "Hair Transplantation & Non-Surgical Hair Loss Management Training",
+      credentialCategory: "certificate",
+      recognizedBy: { "@type": "Organization", name: "Elegance Vidhyalay" },
+    },
+  ],
+  award: [
+    "Invited Speaker — INDOCLEFTCON 2018 (17th Annual Meeting, ISCLP&CA)",
+    "Guest Speaker / Chairperson / Delegate Track — APSI-ISAPS Symposium, APSICON 2022 (19 CME Hours, PMC/CME/2022/4754)",
+    "Scientific Paper Presentation — Versatility of Pedicled L.D. Flap in Upper Limb & Trunk Reconstruction (APSICON 2017, 6.5 CME Points)",
   ],
   potentialAction: {
     "@type": "ReserveAction",
@@ -366,3 +402,27 @@ export const serviceLd = (name: string, description: string, path: string, price
   serviceType: "Medical Procedure",
   ...(price ? { offers: { "@type": "Offer", price, priceCurrency: "INR", availability: "https://schema.org/InStock" } } : {}),
 });
+
+// ─── Verified Credentials Gallery (Google Image + E-E-A-T trust graph) ────────
+export const credentialsGalleryLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Verified Medical Degrees, Fellowships & Clinical Certificates — Dr. Sharmistha Bhattacharyya",
+  url: `${site.url}/about-dr-sharmistha#credentials`,
+  about: { "@id": `${site.url}/#physician` },
+  mainEntity: {
+    "@type": "ImageGallery",
+    name: "Dr. Sharmistha Bhattacharyya Verified Surgical Training Certificates",
+    numberOfItems: CERTIFICATES.length,
+    associatedMedia: CERTIFICATES.map((c) => ({
+      "@type": "ImageObject",
+      contentUrl: `${site.url}${c.src}`,
+      url: `${site.url}${c.src}`,
+      width: c.width,
+      height: c.height,
+      name: c.title,
+      caption: `${c.title} — ${c.issuer} (${c.date})${c.accreditation ? ` · ${c.accreditation}` : ""}`,
+      creator: { "@type": "Organization", name: c.issuer },
+    })),
+  },
+};

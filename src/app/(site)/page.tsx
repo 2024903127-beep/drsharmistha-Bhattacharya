@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { Faq } from "@/components/site/Faq";
 import { CtaBand } from "@/components/site/CtaBand";
 import { RevealOnScroll } from "@/components/site/RevealOnScroll";
+import { CertificateShowcase } from "@/components/site/CertificateShowcase";
 
 export const metadata = buildMeta({
   title: "Plastic Surgeon Across Delhi NCR | Dr. Sharmistha",
@@ -369,6 +370,32 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </RevealOnScroll>
+      </section>
+
+      {/* ══════════════════════════════════════════
+          § 3B VERIFIED CREDENTIALS & CERTIFICATES
+      ══════════════════════════════════════════ */}
+      <section id="credentials" className="bg-sage border-y border-forest/10 w-full py-14 md:py-20 overflow-hidden">
+        <RevealOnScroll className="wrap">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
+            <div>
+              <div className="lux-label mb-3" style={{ color: "var(--color-gold-deep)" }}>
+                Verified Training &amp; CME Record
+              </div>
+              <h2 className="h-section text-forest max-w-2xl">
+                Board training, fellowships &amp; clinical credentials
+              </h2>
+              <p className="mt-2.5 text-stone text-sm md:text-base max-w-2xl">
+                Inspect Dr. Sharmistha Bhattacharyya&rsquo;s original certificates from AIIMS New Delhi, Ganga Hospital Coimbatore, APSI–ISAPS conferences, and State Medical Council CME programs.
+              </p>
+            </div>
+            <Link href="/about-dr-sharmistha#credentials" className="btn btn-line self-start shrink-0 text-sm">
+              View all 15 certificates →
+            </Link>
+          </div>
+
+          <CertificateShowcase mode="home" />
         </RevealOnScroll>
       </section>
 

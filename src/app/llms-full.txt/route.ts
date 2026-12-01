@@ -1,6 +1,7 @@
 import { site, pillars, journey, testimonials } from "@/lib/site";
 import { services, articles, faq } from "@/lib/content";
 import { locations } from "@/lib/locations";
+import { CERTIFICATES } from "@/lib/certificates";
 
 export const dynamic = "force-static";
 
@@ -17,6 +18,11 @@ export function GET() {
     "",
     "## Clinical Pillars",
     ...pillars.map((p) => `### ${p.t}\n${p.d}`),
+    "",
+    `## Verified Clinical Training, Conferences & CME Certificates (${CERTIFICATES.length} Primary Documents)`,
+    ...CERTIFICATES.map(
+      (c) => `- **${c.title}** — ${c.issuer} (${c.date}, ${c.location})${c.accreditation ? ` · ${c.accreditation}` : ""}. ${c.patientBenefit} [Scan: ${site.url}${c.src}]`
+    ),
     "",
     "## 7-Step Patient Journey",
     ...journey.map(([t, d], i) => `${i + 1}. **${t}:** ${d}`),

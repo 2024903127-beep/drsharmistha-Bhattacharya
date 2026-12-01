@@ -1,6 +1,7 @@
 import { site, pillars, testimonials } from "@/lib/site";
 import { services, articles, categories, byCategory } from "@/lib/content";
 import { locations } from "@/lib/locations";
+import { CERTIFICATES } from "@/lib/certificates";
 
 export const dynamic = "force-static";
 
@@ -13,6 +14,7 @@ export function GET() {
     `## Key Identity & Credentials`,
     `- **Surgeon:** ${site.name} (MBBS KMC Manipal; MS General Surgery, Safdarjung Hospital; MCh Plastic & Reconstructive Surgery, AIIMS New Delhi; ISAPS Aesthetic Fellowship, Istanbul)`,
     `- **Memberships:** IAAPS, APSI, ISAPS`,
+    `- **Verified Training & CME Certificates (${CERTIFICATES.length} primary records):** ${site.url}/about-dr-sharmistha#credentials`,
     `- **Experience:** ${site.claims.years} years surgical & clinical practice`,
     `- **Verified Google Rating:** ${site.claims.rating}/5.0 (${site.claims.reviews} verified Google reviews)`,
     `- **Surgical Campus:** ${site.hospital.name} (NABH & NABL Accredited, Class-100 HEPA OT & ICU), ${site.hospital.street}, ${site.hospital.city}, ${site.hospital.region} ${site.hospital.postal}`,

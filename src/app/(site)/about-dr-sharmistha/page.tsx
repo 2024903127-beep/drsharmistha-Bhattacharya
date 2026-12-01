@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { buildMeta, breadcrumbLd, physicianLd } from "@/lib/seo";
+import { buildMeta, breadcrumbLd, credentialsGalleryLd, physicianLd } from "@/lib/seo";
 import { site, pillars } from "@/lib/site";
 import { SafeImage } from "@/components/site/SafeImage";
 import { JsonLd } from "@/components/site/JsonLd";
 import { CtaBand } from "@/components/site/CtaBand";
+import { CertificateShowcase } from "@/components/site/CertificateShowcase";
 
 export const metadata = buildMeta({
   title: "About Dr. Sharmistha Bhattacharyya | Plastic Surgeon Delhi NCR",
@@ -20,11 +21,15 @@ const degrees = [
 
 const fellowships = [
   "ISAPS International Aesthetic Fellowship, Cosmed Clinic, Istanbul: advanced preservation rhinoplasty, structural tip grafting and facial rejuvenation",
-  "Microvascular surgery training, Ganga Hospital, Coimbatore; International Society of Reconstructive Microsurgery (ISRM 2018)",
-  "Oral and maxillofacial surgery masterclass, AIIMS New Delhi",
-  "Aesthetic and functional rhinoplasty, International Rhinoplasty Congress",
-  "ATLS (Advanced Trauma Life Support) certified, American College of Surgeons and AIIMS New Delhi",
-  "Surgical safety and critical care protocols, AIIMS New Delhi",
+  "40-hour intensive microvascular surgery training (< 1.0 mm anastomoses), Ganga Hospital, Coimbatore (2018); ISRM 2018 Mumbai (4 MMC CME hours)",
+  "1st AIIMS Orthognathic Workshop — 3D printed jaw modelling & live surgical demonstration, CDER, AIIMS New Delhi (2018)",
+  "5th International Rhinoplasty Congress — Global Rhinoplasty Update Live Surgery Workshop, Jaipur (2022 · 4 Rajasthan Medical Council CME hours)",
+  "Aesthetic Surgery Training in Body Contouring Workshop — Personiks Aesthetics Academy & Cocoona Clinic Dubai (2025)",
+  "Hair Transplantation & Non-Surgical Hair Loss Management hands-on training — Elegance Vidhyalay, Surat (2026)",
+  "National Burns Centre Live Operative Workshop on Post-Burn Ear Reconstruction, Navi Mumbai (2022)",
+  "2nd Structured India International S.O.R.G. Academy Course — Restoration, Rejuvenation, Reanimation & Regeneration (2018 · 5 Uttarakhand CME hours)",
+  "Invited Speaker at INDOCLEFTCON 2018 (Kolkata); Guest Speaker/Delegate track at APSICON 2022 APSI–ISAPS Symposium (19 Punjab Medical Council CME hours); Scientific Paper Presenter at APSICON 2017 (Kochi · 6.5 CME points)",
+  "ATLS certified & AIIMS Critical Care Course (ACCC), JPN Apex Trauma Centre, AIIMS New Delhi (2016)",
 ];
 
 export default function About() {
@@ -33,6 +38,7 @@ export default function About() {
       <JsonLd
         data={[
           physicianLd,
+          credentialsGalleryLd,
           breadcrumbLd([
             { name: "Home", path: "/" },
             { name: "About Me", path: "/about-dr-sharmistha" },
@@ -130,6 +136,24 @@ export default function About() {
           <p className="mt-4 text-stone leading-relaxed">
             Whether we begin with an online consultation of up to 45 minutes or meet for up to 60 dedicated minutes in person, we look carefully at your anatomy, tissue quality, skin biology, diet habits, lifestyle routine, and predictable post-surgery needs at home. You leave with a written, tailor-made plan covering technique, expected scars, downtime, and an itemised, transparent cost — with zero obligation to decide on the day.
           </p>
+        </div>
+      </section>
+
+      {/* ── Verified Primary Certificates Vault (15 Documents) ── */}
+      <section id="credentials" className="bg-sage/75 border-y border-forest/10">
+        <div className="wrap py-16 md:py-24">
+          <div className="lux-label mb-3" style={{ color: "var(--color-gold-deep)" }}>
+            Primary Clinical Proof
+          </div>
+          <h2 className="h-section text-forest max-w-2xl">
+            Verified Training Certificates &amp; CME Accreditations
+          </h2>
+          <p className="mt-3 max-w-2xl text-stone leading-relaxed">
+            Browse all 15 original certificates from AIIMS New Delhi, Ganga Microsurgery Training Institute, APSI–ISAPS symposia, S.O.R.G. Germany, and State Medical Council CME audits. Tap any document to zoom in on dates, seals, and accreditation codes.
+          </p>
+          <div className="mt-8">
+            <CertificateShowcase mode="vault" />
+          </div>
         </div>
       </section>
 

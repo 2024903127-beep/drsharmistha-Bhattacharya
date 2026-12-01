@@ -1,0 +1,317 @@
+export type CertificateCategory =
+  | "AIIMS & Microsurgery"
+  | "Aesthetic & Rhinoplasty"
+  | "Body & Hair Restoration"
+  | "Academic Faculty & CME";
+
+export type CertificateItem = {
+  id: string;
+  src: string;
+  width: number;
+  height: number;
+  title: string;
+  shortIssuer: string;
+  issuer: string;
+  category: CertificateCategory;
+  role: string;
+  date: string;
+  year: string;
+  location: string;
+  accreditation?: string;
+  patientBenefit: string;
+  featured: boolean;
+  alt: string;
+};
+
+export const CERTIFICATES: CertificateItem[] = [
+  {
+    id: "ganga-microsurgery-2018",
+    src: "/assets/certificates/ganga-hospital-microsurgery-training-coimbatore-2018.webp",
+    width: 1008,
+    height: 1400,
+    title: "40-Hour Intensive Microvascular Surgery Training",
+    shortIssuer: "Ganga Hospital, Coimbatore",
+    issuer: "Ganga Microsurgery Training Institute — Dept. of Plastic, Hand & Microsurgery",
+    category: "AIIMS & Microsurgery",
+    role: "Hands-On Laboratory Microsurgery Course (vessels < 1.0 mm & vein grafts)",
+    date: "22–26 January 2018",
+    year: "2018",
+    location: "Coimbatore, India",
+    accreditation: "Signed by Dr. S. Raja Sabapathy (MS, M.Ch, FRCS, DNB)",
+    patientBenefit:
+      "Microvascular sub-millimetre vessel precision protects tissue blood supply during delicate facial, breast, and reconstructive procedures.",
+    featured: true,
+    alt: "Certificate of hands-on microsurgery training at Ganga Microsurgery Training Institute Coimbatore awarded to Dr. Sharmistha Bhattacharyya of AIIMS New Delhi in January 2018",
+  },
+  {
+    id: "global-rhinoplasty-2022",
+    src: "/assets/certificates/global-rhinoplasty-update-live-workshop-2022.webp",
+    width: 1400,
+    height: 1109,
+    title: "5th International Rhinoplasty Congress — Live Surgery Workshop",
+    shortIssuer: "Global Rhinoplasty Update",
+    issuer: "5th International Rhinoplasty Congress — Aesthetic & Functional Rhinoplasty",
+    category: "Aesthetic & Rhinoplasty",
+    role: "Delegate — Live Surgery Workshop on Aesthetic & Functional Rhinoplasty",
+    date: "5–6 March 2022",
+    year: "2022",
+    location: "Jaipur, India",
+    accreditation: "4 CME Credit Hours · Rajasthan Medical Council",
+    patientBenefit:
+      "Combines external nasal tip and dorsal aesthetics with internal structural airway patency for natural, free-breathing results.",
+    featured: true,
+    alt: "5th International Rhinoplasty Congress Global Rhinoplasty Update 2022 certificate awarded to Dr. Sharmistha Bhattacharyya with 4 Rajasthan Medical Council credit hours",
+  },
+  {
+    id: "apsicon-2022-isaps",
+    src: "/assets/certificates/apsicon-2022-apsi-isaps-symposium.webp",
+    width: 1400,
+    height: 1004,
+    title: "APSI–ISAPS International Aesthetic Surgery Symposium",
+    shortIssuer: "APSI · ISAPS · APSICON",
+    issuer: "56th Annual Conference of Association of Plastic Surgeons of India & ISAPS",
+    category: "Aesthetic & Rhinoplasty",
+    role: "Participant (Guest Speaker / Chairperson / Delegate track) — APSI-ISAPS Symposium",
+    date: "10 November 2022",
+    year: "2022",
+    location: "Amritsar, Punjab",
+    accreditation: "Jointly endorsed by APSI President & ISAPS Secretary",
+    patientBenefit:
+      "Ongoing alignment with International Society of Aesthetic Plastic Surgery (ISAPS) safety standards and international technique benchmarks.",
+    featured: true,
+    alt: "APSICON 2022 APSI-ISAPS Symposium certificate awarded to Dr. Sharmistha Bhattacharyya signed by APSI President and ISAPS Secretary",
+  },
+  {
+    id: "personiks-cocoona-body-2025",
+    src: "/assets/certificates/personiks-cocoona-body-contouring-workshop-2025.webp",
+    width: 1400,
+    height: 1016,
+    title: "Aesthetic Surgery Training in Body Contouring Workshop",
+    shortIssuer: "Personiks × Cocoona Dubai",
+    issuer: "Personiks Aesthetics Academy & Cocoona Aesthetics Academy (Dubai)",
+    category: "Body & Hair Restoration",
+    role: "Advanced Aesthetic Surgery Training in Body Contouring",
+    date: "7–8 August 2025",
+    year: "2025",
+    location: "Personiks Aesthetic Academy",
+    accreditation: "Faculty: Dr. Guru Karna Vemula (PGI) & Dr. Sanjay Parashar (Cocoona Dubai)",
+    patientBenefit:
+      "Refines high-definition liposuction, abdominoplasty, and proportional torso sculpting while minimizing contour irregularities.",
+    featured: true,
+    alt: "Personiks and Cocoona Aesthetics Academy Dubai Body Contouring Workshop certificate awarded to Dr. Sharmistha Bhattacharyya in August 2025",
+  },
+  {
+    id: "aiims-orthognathic-3d-2018",
+    src: "/assets/certificates/aiims-orthognathic-workshop-3d-jaw-hands-on-2018.webp",
+    width: 1400,
+    height: 971,
+    title: "1st AIIMS Orthognathic Workshop — 3D Printed Jaw Models",
+    shortIssuer: "CDER, AIIMS New Delhi",
+    issuer: "Division of Oral & Maxillofacial Surgery & Orthodontics, CDER, AIIMS New Delhi",
+    category: "AIIMS & Microsurgery",
+    role: "Hands-On Surgical Exercise on 3D-Printed Jaw Models",
+    date: "25–26 November 2018",
+    year: "2018",
+    location: "AIIMS, New Delhi",
+    accreditation: "Organised by CDER, All India Institute of Medical Sciences",
+    patientBenefit:
+      "Three-dimensional skeletal facial assessment helps plan chin, jawline, and mid-face balance in harmony with bone structure.",
+    featured: true,
+    alt: "1st AIIMS Orthognathic Workshop Certificate of Appreciation for hands-on exercise on 3D printed jaw models awarded to Dr. Sharmistha Bhattacharyya",
+  },
+  {
+    id: "indocleftcon-2018-speaker",
+    src: "/assets/certificates/indocleftcon-2018-speaker-appreciation-kolkata.webp",
+    width: 1400,
+    height: 982,
+    title: "INDOCLEFTCON 2018 — Invited Speaker Appreciation",
+    shortIssuer: "ISCLP&CA · Kolkata",
+    issuer: "17th Annual Meeting of Indian Society of Cleft Lip, Palate & Craniofacial Anomalies",
+    category: "Academic Faculty & CME",
+    role: "Certificate of Appreciation — Invited Speaker",
+    date: "23–25 March 2018",
+    year: "2018",
+    location: "Kolkata, West Bengal",
+    patientBenefit:
+      "Craniofacial speaking and teaching credentials translate directly into delicate cleft lip, nasal, and soft-tissue symmetry repair.",
+    featured: true,
+    alt: "INDOCLEFTCON 2018 Certificate of Appreciation awarded to Dr. Sharmistha Bhattacharyya as Speaker at ISCLP&CA Kolkata",
+  },
+  {
+    id: "apsicon-2022-pmc-cme",
+    src: "/assets/certificates/apsicon-2022-plastic-surgeons-india-cme.webp",
+    width: 1400,
+    height: 982,
+    title: "56th Annual APSI Conference — Accredited CME Update",
+    shortIssuer: "APSI · 19 CME Hours",
+    issuer: "Association of Plastic Surgeons of India (APSICON-2022)",
+    category: "Academic Faculty & CME",
+    role: "Participant — Scaling New Heights in Plastic Surgery",
+    date: "9–13 November 2022",
+    year: "2022",
+    location: "Guru Nanak Dev University, Amritsar",
+    accreditation: "19 CME Credit Hours · Punjab Medical Council (PMC/CME/2022/4754)",
+    patientBenefit:
+      "Verified continuing medical education audited by a State Medical Council keeps surgical protocols aligned with national safety standards.",
+    featured: true,
+    alt: "APSICON 2022 certificate with 19 CME credit hours by Punjab Medical Council PMC/CME/2022/4754 awarded to Dr. Sharmistha Bhattacharyya",
+  },
+  {
+    id: "hair-transplant-2026",
+    src: "/assets/certificates/elegance-vidhyalay-hair-transplantation-training-2026.webp",
+    width: 1400,
+    height: 960,
+    title: "Hair Transplantation & Non-Surgical Hair Loss Management",
+    shortIssuer: "Elegance Vidhyalay, Surat",
+    issuer: "Elegance Vidhyalay — Dr. Ashutosh Shah (M.S, M.Ch, DNB)",
+    category: "Body & Hair Restoration",
+    role: "Online & Offline Training & Hands-On Experience",
+    date: "23–25 October 2026",
+    year: "2026",
+    location: "Surat, India",
+    accreditation: "Certified by Dr. Ashutosh Shah (Board Certified Cosmetic Plastic Surgeon)",
+    patientBenefit:
+      "Integrates follicle graft survival protocols with PRP, mesotherapy, and evidence-based medical hair loss regimens.",
+    featured: true,
+    alt: "Certificate in Hair Transplantation and Non-Surgical Hair Loss Management awarded to Dr. Sharmistha Bhattacharyya in October 2026",
+  },
+  {
+    id: "sorg-academy-2018",
+    src: "/assets/certificates/sorg-academy-india-international-course-2018.webp",
+    width: 936,
+    height: 1400,
+    title: "2nd Structured India International S.O.R.G. Course",
+    shortIssuer: "S.O.R.G. Germany · CME",
+    issuer: "S.O.R.G. Academy (Strasbourg Osteosynthesis Research Group)",
+    category: "Aesthetic & Rhinoplasty",
+    role: "Restoration, Rejuvenation, Reanimation & Regeneration Course",
+    date: "23–24 February 2018",
+    year: "2018",
+    location: "Rishikesh, India",
+    accreditation: "5 Hours CME Credits · Uttarakhand Medical Council",
+    patientBenefit:
+      "International faculty training across facial nerve reanimation, osseous reconstruction, and regenerative soft-tissue techniques.",
+    featured: true,
+    alt: "S.O.R.G. Academy International Course certificate with 5 CME credits awarded to Dr. Sharmistha Bhattacharyya in February 2018",
+  },
+  {
+    id: "aiims-critical-care-2016",
+    src: "/assets/certificates/aiims-critical-care-course-accc-2016.webp",
+    width: 1400,
+    height: 1002,
+    title: "AIIMS Critical Care Course (ACCC)",
+    shortIssuer: "AIIMS Trauma Centre",
+    issuer: "JPN Apex Trauma Centre, All India Institute of Medical Sciences, New Delhi",
+    category: "AIIMS & Microsurgery",
+    role: "Participant — AIIMS Critical Care & Peri-Operative Safety Protocols",
+    date: "25–26 November 2016",
+    year: "2016",
+    location: "AIIMS, New Delhi",
+    patientBenefit:
+      "Hospital-grade resuscitation and peri-operative vigilance ensure patient safety comes first before, during, and after every surgery.",
+    featured: true,
+    alt: "ACCC AIIMS Critical Care Course certificate issued at JPN Apex Trauma Centre AIIMS New Delhi to Dr. Sharmistha Bhattacharyya in November 2016",
+  },
+  {
+    id: "apsicon-2017-paper",
+    src: "/assets/certificates/apsicon-2017-kochi-paper-presentation-ld-flap.webp",
+    width: 1400,
+    height: 999,
+    title: "APSICON 2017 — Scientific Paper Presentation (L.D. Flap)",
+    shortIssuer: "Samhita APSICON 2017",
+    issuer: "52nd Annual Conference of Association of Plastic Surgeons of India",
+    category: "Academic Faculty & CME",
+    role: 'Scientific Paper Presenter — "Versatility of Pedicled L.D. Flap in Upper Limb & Trunk Reconstruction"',
+    date: "15–19 November 2017",
+    year: "2017",
+    location: "Kochi, Kerala",
+    accreditation: "6.5 CME Points · Travancore Cochin Medical Council",
+    patientBenefit:
+      "Peer-reviewed reconstructive flap research demonstrates deep mastery of muscle vascularity used in breast and trunk reconstruction.",
+    featured: false,
+    alt: "Samhita APSICON 2017 certificate for scientific paper presentation on Pedicled L.D. flap awarded to Dr. Sharmistha Bhattacharyya with 6.5 CME points",
+  },
+  {
+    id: "isrm-2018-microsurgery",
+    src: "/assets/certificates/isrm-2018-reconstructive-microsurgery-mumbai.webp",
+    width: 1400,
+    height: 986,
+    title: "XIV Biennial Conference — Reconstructive Microsurgery (ISRM)",
+    shortIssuer: "ISRM 2018 · Mumbai",
+    issuer: "Indian Society for Reconstructive Microsurgery",
+    category: "AIIMS & Microsurgery",
+    role: "Delegate — XIV Biennial Microsurgery Congress",
+    date: "16–18 March 2018",
+    year: "2018",
+    location: "Taj Lands End, Mumbai",
+    accreditation: "4 Credit Hours · Maharashtra Medical Council (MMC/MAC/2018/D-009867)",
+    patientBenefit:
+      "Keeps surgical technique rooted in micro-surgical tissue preservation, fine suturing, and inconspicuous scar placement.",
+    featured: false,
+    alt: "ISRM 2018 Indian Society for Reconstructive Microsurgery delegate certificate with 4 Maharashtra Medical Council credit hours for Dr. Sharmistha Bhattacharyya",
+  },
+  {
+    id: "national-burns-ear-2022",
+    src: "/assets/certificates/national-burns-centre-post-burn-ear-reconstruction-2022.webp",
+    width: 1400,
+    height: 991,
+    title: "1st National Live Operative Workshop — Post-Burn Ear Reconstruction",
+    shortIssuer: "National Burns Centre",
+    issuer: "National Burns Centre, Navi Mumbai",
+    category: "Body & Hair Restoration",
+    role: "Delegate — Live Operative Workshop on Complex Ear Reconstruction",
+    date: "13–14 May 2022",
+    year: "2022",
+    location: "Navi Mumbai, Maharashtra",
+    patientBenefit:
+      "Rebuilding three-dimensional cartilage frameworks and scarred skin reinforces precision across complex ear and facial revisions.",
+    featured: false,
+    alt: "National Burns Centre Navi Mumbai certificate for 1st National Live Operative Workshop on Post Burn Ear Reconstruction attended by Dr. Sharmistha in May 2022",
+  },
+  {
+    id: "aiims-orthognathic-live-2018",
+    src: "/assets/certificates/aiims-orthognathic-workshop-live-surgery-2018.webp",
+    width: 1400,
+    height: 1018,
+    title: "1st AIIMS Orthognathic Workshop — Live Surgical Demonstration",
+    shortIssuer: "CDER, AIIMS New Delhi",
+    issuer: "CDER, All India Institute of Medical Sciences, New Delhi",
+    category: "AIIMS & Microsurgery",
+    role: "Attended Lecture & Live Surgical Demonstration",
+    date: "25–26 November 2018",
+    year: "2018",
+    location: "AIIMS, New Delhi",
+    patientBenefit:
+      "Hands-on exposure to live jaw and mid-face skeletal procedures sharpens facial proportion judgment during aesthetic consultations.",
+    featured: false,
+    alt: "1st AIIMS Orthognathic Workshop lecture and live surgical demonstration certificate awarded to Dr. Sharmistha Bhattacharyya",
+  },
+  {
+    id: "indocleftcon-2018-delegate",
+    src: "/assets/certificates/indocleftcon-2018-participation-kolkata.webp",
+    width: 1400,
+    height: 985,
+    title: "INDOCLEFTCON 2018 — 17th Annual Craniofacial Congress",
+    shortIssuer: "ISCLP&CA · Kolkata",
+    issuer: "Indian Society of Cleft Lip, Palate & Craniofacial Anomalies",
+    category: "Academic Faculty & CME",
+    role: "Delegate Participation — 17th Annual Meeting",
+    date: "23–25 March 2018",
+    year: "2018",
+    location: "Kolkata, West Bengal",
+    patientBenefit:
+      "Comprehensive craniofacial congress engagement complements aesthetic nasal, lip, and palate reconstructive care.",
+    featured: false,
+    alt: "INDOCLEFTCON 2018 Certificate of Participation presented to Dr. Sharmistha Bhattacharyya in Kolkata",
+  },
+];
+
+export const FEATURED_CERTIFICATES = CERTIFICATES.filter((c) => c.featured);
+
+export const CERTIFICATE_CATEGORIES: readonly ("All" | CertificateCategory)[] = [
+  "All",
+  "AIIMS & Microsurgery",
+  "Aesthetic & Rhinoplasty",
+  "Body & Hair Restoration",
+  "Academic Faculty & CME",
+] as const;
