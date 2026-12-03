@@ -179,10 +179,10 @@ export function ConsultationSearchBar() {
           </div>
 
           {/* Quick Register Patient button */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
             <PatientRegistrationModal
               buttonLabel="+ Register New Patient"
-              buttonClass="p-btn"
+              buttonClass="p-btn w-full md:w-auto"
             />
           </div>
         </div>

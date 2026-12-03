@@ -13,7 +13,7 @@ export default async function Patients() {
       <PageHeader
         title="Patients"
         sub="Each patient has a permanent Unique Patient ID (UHID). Receipts, prescriptions and reports are automatically attached to their record."
-        action={<PatientRegistrationModal buttonLabel="+ Register new patient" />}
+        action={<PatientRegistrationModal buttonLabel="+ Register new patient" buttonClass="p-btn w-full sm:w-auto" />}
       />
       <Table
         rows={patients}

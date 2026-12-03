@@ -92,8 +92,21 @@ export default function About() {
           <p className="mt-3 max-w-2xl text-stone">
             Reconstructive microsurgery at AIIMS taught me respect for blood supply and tissue planes; my international ISAPS fellowship refined subtle aesthetic restraint.
           </p>
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-left">
+          {/* Mobile cards (< md) */}
+          <div className="mt-8 space-y-3 md:hidden">
+            {degrees.map(([a, b, y]) => (
+              <div key={a} className="rounded-sm border border-forest/15 bg-ivory/80 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-lg text-forest">{a}</span>
+                  <span className="text-xs font-semibold text-gold-deep shrink-0">{y}</span>
+                </div>
+                <p className="mt-1 text-sm text-stone">{b}</p>
+              </div>
+            ))}
+          </div>
+          {/* Tablet & Desktop table */}
+          <div className="mt-8 hidden md:block overflow-x-auto">
+            <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-forest/30 text-sm text-stone">
                   <th className="py-3 pr-4 font-medium">Degree</th>

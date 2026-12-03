@@ -59,32 +59,34 @@ export function TemplatesManager({ initialCatalog }: { initialCatalog: ClinicalC
   return (
     <div className="space-y-6">
       {/* Status & Controls Bar */}
-      <div className="glass flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap gap-2">
+      <div className="glass flex flex-col gap-3 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {tabs.map(({ id, label, count, Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`p-btn text-xs sm:text-sm ${tab === id ? "" : "p-btn-ghost"}`}
+              className={`p-btn !px-2.5 sm:!px-4 text-xs sm:text-sm ${tab === id ? "" : "p-btn-ghost"}`}
             >
-              <Icon size={15} aria-hidden />
-              <span>{label}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tab === id ? "bg-white/20 text-white" : "bg-p-mint text-p-primary"}`}>
+              <Icon size={15} aria-hidden className="shrink-0" />
+              <span className="truncate">{label}</span>
+              <span className={`rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold shrink-0 ${tab === id ? "bg-white/20 text-white" : "bg-p-mint text-p-primary"}`}>
                 {count}
               </span>
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-3">
-          {saving && <span className="text-xs font-medium text-p-muted">Saving...</span>}
-          {toast && (
-            <span role="status" className={`text-xs font-semibold ${toast.err ? "text-rose-700" : "text-emerald-700"}`}>
-              {toast.text}
-            </span>
-          )}
-          <button type="button" onClick={resetDefaults} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
+          <div className="flex items-center gap-2 min-w-0">
+            {saving && <span className="text-xs font-medium text-p-muted">Saving...</span>}
+            {toast && (
+              <span role="status" className={`text-xs font-semibold ${toast.err ? "text-rose-700" : "text-emerald-700"}`}>
+                {toast.text}
+              </span>
+            )}
+          </div>
+          <button type="button" onClick={resetDefaults} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs ml-auto">
             <RotateCcw size={13} aria-hidden />
             Reset defaults
           </button>
@@ -438,7 +440,7 @@ function MedicinesTab({ catalog, onSave }: { catalog: ClinicalCatalog; onSave: (
           <label className="p-label" htmlFor="med-cat">Category</label>
           <input id="med-cat" className="p-input" placeholder="Oral Medications / Nasal Care / Eye Care..." value={category} onChange={(e) => setCategory(e.target.value)} />
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>
             <label className="p-label" htmlFor="med-dose">Default Dose</label>
             <input id="med-dose" className="p-input" placeholder="1 tab" value={dose} onChange={(e) => setDose(e.target.value)} />
@@ -713,7 +715,7 @@ function RxKitsTab({ catalog, onSave }: { catalog: ClinicalCatalog; onSave: (c: 
         <div className="rounded-xl border border-p-border p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-p-primary">Included Medicines ({meds.length})</span>
-            <select className="p-input !min-h-9 !w-auto text-xs" value="" onChange={(e) => { addMedFromCatalog(e.target.value); }}>
+            <select className="p-input !min-h-9 w-full sm:!w-auto max-w-full text-xs" value="" onChange={(e) => { addMedFromCatalog(e.target.value); }}>
               <option value="">+ Add medicine from library</option>
               {catalog.medicines.map((m) => (
                 <option key={m.id} value={m.id}>{m.name} ({m.freq})</option>
@@ -752,7 +754,7 @@ function RxKitsTab({ catalog, onSave }: { catalog: ClinicalCatalog; onSave: (c: 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-p-primary">Care Instructions (optional)</span>
-            <select className="p-input !min-h-8 !w-auto text-xs" value="" onChange={(e) => pullAdvice(e.target.value)}>
+            <select className="p-input !min-h-8 w-full sm:!w-auto max-w-full text-xs" value="" onChange={(e) => pullAdvice(e.target.value)}>
               <option value="">+ Insert saved care sheet...</option>
               {catalog.adviceTemplates.map((a) => (
                 <option key={a.id} value={a.id}>[{ADVICE_PHASE_LABELS[a.phase]}] {a.title}</option>

@@ -311,7 +311,9 @@
 .p-btn:active { transform: scale(.98); }
 .p-btn-ghost { background: rgba(255, 255, 255, .8); color: var(--color-p-primary); border: 1px solid var(--color-p-border); }
 .p-btn-ghost:hover { background: #fff; }
-.p-input { width: 100%; min-height: 44px; padding: .55rem .9rem; border-radius: 14px; border: 1px solid var(--color-p-border); background: #fff; font-size: .95rem; color: var(--color-p-text); }
+.p-input { width: 100%; min-height: 44px; padding: .55rem .9rem; border-radius: 14px; border: 1px solid var(--color-p-border); background: #fff; font-size: 1rem; color: var(--color-p-text); max-width: 100%; }
+@media (min-width: 1024px) { .p-input { font-size: .95rem; } }
+@media (max-width: 1023px) { .portal input.p-input, .portal select.p-input, .portal textarea.p-input { font-size: 16px; } }
 .p-input:focus { outline: 2px solid var(--color-p-secondary); outline-offset: 1px; }
 .p-label { display: block; font-size: .8rem; font-weight: 600; color: var(--color-p-muted); margin-bottom: .35rem; }
 .badge { display: inline-flex; align-items: center; padding: .15rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }

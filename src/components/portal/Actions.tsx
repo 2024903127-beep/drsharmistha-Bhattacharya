@@ -35,10 +35,10 @@ export function ApptActions({ id, status }: { id: string; status: string }) {
   if (!/Confirmed|Pending payment/.test(status)) return null;
   const pick = async (d: string) => { setDate(d); setTime(""); setSlots(d ? (await fetch(`/api/slots?date=${d}`).then((r) => r.json())).slots ?? [] : []); };
   return (
-    <div className="min-w-44">
-      <div className="flex gap-2">
-        <button className="p-btn p-btn-ghost" onClick={() => setOpen(!open)} aria-expanded={open}>Reschedule</button>
-        <button className="p-btn p-btn-ghost" disabled={busy} onClick={() => confirm("Cancel this appointment? The patient is notified.") && run(() => call(`/api/staff/appointments/${id}`, "PATCH", { action: "cancel" }), "Cancelled.")}>Cancel</button>
+    <div className="w-full md:min-w-44">
+      <div className="flex flex-wrap gap-2">
+        <button className="p-btn p-btn-ghost flex-1 md:flex-none text-xs sm:text-sm" onClick={() => setOpen(!open)} aria-expanded={open}>Reschedule</button>
+        <button className="p-btn p-btn-ghost flex-1 md:flex-none text-xs sm:text-sm" disabled={busy} onClick={() => confirm("Cancel this appointment? The patient is notified.") && run(() => call(`/api/staff/appointments/${id}`, "PATCH", { action: "cancel" }), "Cancelled.")}>Cancel</button>
       </div>
       {open && (
         <div className="mt-2 space-y-2">
@@ -120,7 +120,7 @@ export function StaffActions({
         ) : (
           <>
             <select
-              className="p-input !min-h-11 !w-auto !py-1 text-xs"
+              className="p-input !min-h-11 w-full sm:!w-auto !py-1 text-xs"
               aria-label="Role"
               defaultValue={role}
               onChange={(e) =>
@@ -160,7 +160,7 @@ export function StaffActions({
       </div>
 
       {resetOpen && (
-        <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-950 space-y-2.5 max-w-sm">
+        <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-950 space-y-2.5 w-full sm:max-w-sm">
           <div className="font-semibold text-emerald-900 flex items-center justify-between">
             <span>Reset password for {name || email || "staff"}</span>
             <button
@@ -268,10 +268,10 @@ export function SeoEditor({ slug, title, description }: { slug: string; title: s
   const [t, setT] = useState(title), [d, setD] = useState(description);
   return (
     <details><summary className="cursor-pointer text-p-primary underline">Edit</summary>
-      <div className="mt-2 w-80 max-w-[70vw] space-y-2">
+      <div className="mt-2 w-full sm:w-80 space-y-2">
         <div><label className="p-label" htmlFor={`t-${slug}`}>Title ({t.length}/60)</label><input id={`t-${slug}`} className="p-input" value={t} maxLength={70} onChange={(e) => setT(e.target.value)} /></div>
         <div><label className="p-label" htmlFor={`d-${slug}`}>Description ({d.length}/160)</label><textarea id={`d-${slug}`} rows={3} className="p-input" value={d} maxLength={200} onChange={(e) => setD(e.target.value)} /></div>
-        <button className="p-btn" disabled={busy} onClick={() => run(() => call("/api/staff/seo", "PUT", { slug, title: t, description: d }), "Saved. Live shortly.")}>Save</button><Msg m={msg} />
+        <button className="p-btn w-full sm:w-auto" disabled={busy} onClick={() => run(() => call("/api/staff/seo", "PUT", { slug, title: t, description: d }), "Saved. Live shortly.")}>Save</button><Msg m={msg} />
       </div>
     </details>
   );
@@ -333,7 +333,7 @@ export function StartPatientConsultationButton({ patientId }: { patientId: strin
 
   return (
     <div>
-      <button className="p-btn" disabled={busy} onClick={start}>
+      <button className="p-btn w-full sm:w-auto" disabled={busy} onClick={start}>
         {busy ? "Starting consultation..." : "+ Start new consultation"}
       </button>
       {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}

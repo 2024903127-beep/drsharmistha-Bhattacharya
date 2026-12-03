@@ -544,8 +544,8 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     `grid size-11 place-items-center rounded-xl border ${on ? "border-p-primary bg-p-primary text-white shadow-sm" : "border-p-border bg-white text-p-text hover:bg-p-surface"} disabled:opacity-40 transition-colors`;
 
   return (
-    <div>
-      <div className="glass sticky top-20 z-10 mb-4 flex flex-wrap items-center gap-2 p-3 lg:top-3" role="toolbar" aria-label="Writing tools">
+    <div className="min-w-0">
+      <div className="glass sticky top-[4.6rem] z-10 mb-3 flex flex-wrap items-center gap-1.5 sm:gap-2 p-2.5 sm:p-3 lg:top-3" role="toolbar" aria-label="Writing tools">
         <button
           className={tb(tool === "pen")}
           aria-pressed={tool === "pen"}
@@ -556,23 +556,24 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
         </button>
         <button className={tb(tool === "eraser")} aria-pressed={tool === "eraser"} aria-label="Eraser" onClick={() => setTool("eraser")}><Eraser size={18} /></button>
         <button className={tb(tool === "hand")} aria-pressed={tool === "hand"} aria-label="Scroll and zoom (no drawing)" onClick={() => setTool("hand")}><Hand size={18} /></button>
-        
+
         {/* Stylus / Touch Palm Rejection Toggle */}
         <button
           type="button"
           onClick={() => setStylusOnly(!stylusOnly)}
-          className={`flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all ${
+          className={`flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-semibold transition-all ${
             stylusOnly
               ? "border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm"
               : "border-p-border bg-white text-p-muted hover:text-p-text"
           }`}
           title={stylusOnly ? "Stylus-only active: Resting palm will not draw" : "All inputs active: Touch and stylus both draw"}
         >
-          {stylusOnly ? <ShieldCheck size={16} className="text-emerald-700" /> : <Touchpad size={16} />}
-          <span>{stylusOnly ? "✍️ Stylus Locked (Palm Protected)" : "👆 Stylus & Touch Active"}</span>
+          {stylusOnly ? <ShieldCheck size={16} className="text-emerald-700 shrink-0" /> : <Touchpad size={16} className="shrink-0" />}
+          <span className="sm:hidden">{stylusOnly ? "Stylus Only" : "Touch + Pen"}</span>
+          <span className="hidden sm:inline">{stylusOnly ? "Stylus Locked (Palm Protected)" : "Stylus & Touch Active"}</span>
         </button>
 
-        <span className="mx-1 h-6 w-px bg-p-border" />
+        <span className="hidden sm:block mx-1 h-6 w-px bg-p-border" />
         {colors.map(([c, name]) => (
           <button
             key={c}
@@ -582,32 +583,43 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
               setColor(c);
               setTool("pen");
             }}
-            className={`grid size-11 place-items-center rounded-xl border ${color === c ? "border-p-primary ring-2 ring-p-primary/20" : "border-p-border"} bg-white`}
+            className={`grid size-10 sm:size-11 place-items-center rounded-xl border ${color === c ? "border-p-primary ring-2 ring-p-primary/20" : "border-p-border"} bg-white`}
           >
-            <span className="size-5 rounded-full" style={{ background: c }} />
+            <span className="size-4 sm:size-5 rounded-full" style={{ background: c }} />
           </button>
         ))}
-        <label className="flex items-center gap-2 px-1 text-xs text-p-muted">
-          Size
-          <input type="range" min={1} max={8} value={size} onChange={(e) => setSize(+e.target.value)} className="w-20 accent-p-primary" />
+        <label className="flex items-center gap-1.5 px-1 text-xs text-p-muted">
+          <span className="hidden sm:inline">Size</span>
+          <input type="range" min={1} max={8} value={size} onChange={(e) => setSize(+e.target.value)} aria-label="Stroke width" className="w-16 sm:w-20 accent-p-primary" />
         </label>
-        <span className="mx-1 h-6 w-px bg-p-border" />
+        <span className="hidden sm:block mx-1 h-6 w-px bg-p-border" />
         <button className={tb(false)} aria-label="Undo" disabled={!n.u} onClick={undo}><Undo2 size={18} /></button>
         <button className={tb(false)} aria-label="Redo" disabled={!n.r} onClick={redoFn}><Redo2 size={18} /></button>
         <button className={tb(false)} aria-label="Clear page" disabled={!n.u} onClick={clear}><Trash2 size={18} /></button>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
+        <label className="flex min-h-10 sm:min-h-11 cursor-pointer items-center gap-1.5 px-1.5 sm:px-2 text-xs">
           <input type="checkbox" checked={letterhead} onChange={(e) => setLetterhead(e.target.checked)} className="rounded accent-p-primary" />
           Letterhead
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
+        <label className="flex min-h-10 sm:min-h-11 cursor-pointer items-center gap-1.5 px-1.5 sm:px-2 text-xs">
           <input type="checkbox" checked={ruled} onChange={(e) => setRuled(e.target.checked)} className="rounded accent-p-primary" />
           Lines
         </label>
-        <div className="ml-auto flex gap-2">
-          <button className="p-btn p-btn-ghost" onClick={download} disabled={busy}><FileDown size={16} aria-hidden />PDF</button>
-          <button className="p-btn" onClick={save} disabled={busy}><Save size={16} aria-hidden />Save to visit</button>
+        <div className="grid grid-cols-2 w-full sm:w-auto sm:flex sm:ml-auto gap-2 pt-1 sm:pt-0">
+          <button className="p-btn p-btn-ghost text-xs sm:text-sm" onClick={download} disabled={busy}><FileDown size={16} aria-hidden />PDF</button>
+          <button className="p-btn text-xs sm:text-sm" onClick={save} disabled={busy}><Save size={16} aria-hidden />Save to visit</button>
         </div>
       </div>
+
+      {/* Touch-friendly mode hint on phone/tablet */}
+      {tool !== "hand" && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-p-border bg-white/80 px-3 py-2 text-xs text-p-muted lg:hidden">
+          <span>Tap <strong>Hand</strong> icon whenever you want to scroll down on phone or tablet.</span>
+          <button type="button" onClick={() => setTool("hand")} className="shrink-0 rounded-lg border border-p-border bg-p-mint px-2.5 py-1 font-semibold text-p-primary">
+            Switch to Hand
+          </button>
+        </div>
+      )}
+
       {msg && <p role="status" className="mb-3 text-sm text-p-muted">{msg}</p>}
       <div className="pad-scroll mx-auto max-w-[794px] overflow-hidden rounded-lg bg-white shadow-[0_8px_30px_rgba(22,75,53,.15)]" style={{ isolation: "isolate" }}>
         <div className="relative w-full select-none bg-white" style={{ aspectRatio: `${W} / ${H}` }}>

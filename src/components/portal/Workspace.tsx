@@ -35,21 +35,49 @@ export function Workspace({
 
   return (
     <>
-      <div className="glass mb-5 flex flex-wrap items-center justify-between gap-3 p-5">
-        <div><h1 className="text-2xl">{appt.patient}</h1><p className="text-sm text-p-muted">{appt.service}, {appt.mode}, {appt.when} with {doctor}</p></div>
-        <div className="flex flex-wrap items-center gap-2">
-          {appt.meetLink ? <a className="p-btn" href={appt.meetLink} target="_blank" rel="noopener noreferrer">Join Google Meet</a> : <span className="rounded-xl bg-p-mint px-3 py-2 text-xs text-p-muted">{appt.mode === "Online" ? "No Meet link yet." : "In-person visit."}</span>}
-          {appt.status === "Confirmed" && <button className="p-btn p-btn-ghost" onClick={async () => { if (!confirm("Mark this consultation as completed? A follow-up message is sent to the patient later.")) return; const r = await call(`/api/staff/appointments/${appt.id}`, "PATCH", { action: "complete" }); setDone(r.ok ? "Completed." : r.error ?? "Could not complete."); if (r.ok) router.refresh(); }}>Complete consultation</button>}
+      <div className="glass mb-5 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl truncate">{appt.patient}</h1>
+          <p className="text-xs sm:text-sm text-p-muted">{appt.service}, {appt.mode}, {appt.when} with {doctor}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {appt.meetLink ? (
+            <a className="p-btn flex-1 sm:flex-none text-xs sm:text-sm" href={appt.meetLink} target="_blank" rel="noopener noreferrer">Join Google Meet</a>
+          ) : (
+            <span className="rounded-xl bg-p-mint px-3 py-2 text-xs text-p-muted">{appt.mode === "Online" ? "No Meet link yet." : "In-person visit."}</span>
+          )}
+          {appt.status === "Confirmed" && (
+            <button
+              className="p-btn p-btn-ghost flex-1 sm:flex-none text-xs sm:text-sm"
+              onClick={async () => {
+                if (!confirm("Mark this consultation as completed? A follow-up message is sent to the patient later.")) return;
+                const r = await call(`/api/staff/appointments/${appt.id}`, "PATCH", { action: "complete" });
+                setDone(r.ok ? "Completed." : r.error ?? "Could not complete.");
+                if (r.ok) router.refresh();
+              }}
+            >
+              Complete consultation
+            </button>
+          )}
           {done && <span role="status" className="text-xs text-p-muted">{done}</span>}
         </div>
       </div>
-      <div role="tablist" aria-label="Consultation tools" className="mb-5 flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Consultation tools" className="mb-5 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
         {tabs.map(([k, label, I]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`p-btn ${tab === k ? "" : "p-btn-ghost"}`}><I size={16} aria-hidden />{label}</button>
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`p-btn !px-2 sm:!px-4 text-xs sm:text-sm ${tab === k ? "" : "p-btn-ghost"}`}
+          >
+            <I size={15} aria-hidden className="shrink-0" />
+            <span className="truncate">{label}</span>
+          </button>
         ))}
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1fr_16rem]">
-        <div role="tabpanel">
+      <div className="grid gap-6 xl:grid-cols-[1fr_17rem]">
+        <div role="tabpanel" className="min-w-0">
           {tab === "pad" && <A4Pad id={appt.id} patient={appt.patient} onSave={save} />}
           {tab === "photo" && <PhotoUpload onSave={save} />}
           {tab === "typed" && (

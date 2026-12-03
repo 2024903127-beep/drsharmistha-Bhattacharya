@@ -12,7 +12,8 @@ export default async function Team() {
     <>
       <PageHeader title="Team and roles" sub="Dr. Sharmistha has full access. Add a receptionist, doctor or coordinator when you are ready. Deactivating someone blocks them immediately." />
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <Table rows={staff} min="36rem" cols={[
+        <div className="min-w-0">
+          <Table rows={staff} min="36rem" cols={[
           {
             h: "Staff member",
             c: (r) => (
@@ -41,6 +42,7 @@ export default async function Team() {
               ),
           },
         ]} />
+        </div>
         <TeamForm />
       </div>
       <h2 className="mb-3 mt-10 text-xl">What each role can open</h2>

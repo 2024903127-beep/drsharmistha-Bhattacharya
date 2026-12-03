@@ -32,7 +32,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <div className="space-y-8">
+        <div className="space-y-8 min-w-0">
           <section>
             <h2 className="mb-3 text-xl font-semibold text-p-primary">Consultation History &amp; Visits</h2>
             <Table

@@ -196,7 +196,7 @@ export function WhatsAppDiagnostics({
 
       {/* Template Mapping Table + Live Tester Grid */}
       <div className="grid gap-6 xl:grid-cols-[1.3fr_.9fr]">
-        <div className="solid p-5 space-y-4">
+        <div className="solid p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg">Template Mapping &amp; Vercel Overrides</h2>
@@ -215,7 +215,44 @@ export function WhatsAppDiagnostics({
             </div>
           )}
 
-          <div className="overflow-x-auto pad-scroll">
+          {/* Mobile card stack (< md) */}
+          <div className="space-y-3 md:hidden">
+            {config.slots.map((slot) => {
+              const found = findMetaStatus(slot.activeName);
+              return (
+                <div key={slot.key} className="rounded-xl border border-p-border/80 bg-gray-50/60 p-3.5 text-xs space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <code className="font-semibold text-sm text-p-primary break-all">{slot.activeName}</code>
+                      <div className="mt-0.5 text-[11px] text-p-muted">
+                        {slot.paramLabels.length} var{slot.paramLabels.length === 1 ? "" : "s"}
+                        {slot.hasUrlButton ? " + URL btn" : ""}
+                      </div>
+                    </div>
+                    {meta.wabaConfigured ? (
+                      found ? (
+                        <span className={`badge shrink-0 ${found.status === "APPROVED" ? "b-green" : found.status === "PENDING" ? "b-amber" : "b-red"}`}>
+                          {found.status}
+                        </span>
+                      ) : (
+                        <span className="badge b-red shrink-0">Not found</span>
+                      )
+                    ) : (
+                      <span className="text-[10px] text-p-muted shrink-0">Test below</span>
+                    )}
+                  </div>
+                  <p className="text-p-text">{slot.trigger}</p>
+                  <div className="pt-1 border-t border-p-border/50">
+                    <span className="text-[10px] uppercase tracking-wide text-p-muted block">Vercel Env Override:</span>
+                    <code className="mt-1 inline-block break-all rounded bg-white px-1.5 py-0.5 text-[11px] border border-p-border">{slot.envVar}</code>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tablet & Desktop table (>= md) */}
+          <div className="hidden md:block overflow-x-auto pad-scroll">
             <table className="w-full text-left text-xs" style={{ minWidth: "36rem" }}>
               <thead>
                 <tr className="border-b border-p-border text-p-muted">
@@ -302,7 +339,7 @@ export function WhatsAppDiagnostics({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="p-label" htmlFor="wa-phone">Recipient Phone *</label>
               <input

@@ -640,7 +640,7 @@ export function TypedRx({
       </div>
 
       {/* ── Main Builder Surface ── */}
-      <div className="solid p-5 sm:p-6 space-y-6">
+      <div className="solid p-4 sm:p-6 space-y-6">
         {/* Clinical Impression / Short Note */}
         <div>
           <label className="p-label" htmlFor="rx-notes">Clinical Notes / Impression (optional)</label>
@@ -711,9 +711,21 @@ export function TypedRx({
           <div className="space-y-3">
             {rows.map((r, i) => (
               <div key={i} className="rounded-xl border border-p-border/90 bg-gray-50/60 p-3 space-y-2">
+                <div className="flex items-center justify-between sm:hidden">
+                  <label className="p-label !mb-0" htmlFor={`drug-${i}`}>Medicine #{i + 1}</label>
+                  <button
+                    type="button"
+                    className="p-btn p-btn-ghost !min-h-8 px-2.5 text-xs text-rose-700"
+                    aria-label="Remove medicine"
+                    onClick={() => setRows((prev) => (prev.length === 1 ? [{ ...EMPTY_ROW }] : prev.filter((_, j) => j !== i)))}
+                  >
+                    <Trash2 size={14} /> Remove
+                  </button>
+                </div>
+
                 <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
                   <div>
-                    <label className="p-label" htmlFor={`drug-${i}`}>Medicine #{i + 1}</label>
+                    <label className="p-label hidden sm:block" htmlFor={`drug-${i}`}>Medicine #{i + 1}</label>
                     <input
                       id={`drug-${i}`}
                       className="p-input !min-h-10 text-sm bg-white"
@@ -723,42 +735,44 @@ export function TypedRx({
                       onChange={(e) => updateRow(i, "drug", e.target.value)}
                     />
                   </div>
-                  <div>
-                    <label className="p-label" htmlFor={`dose-${i}`}>Dose</label>
-                    <input
-                      id={`dose-${i}`}
-                      className="p-input !min-h-10 text-sm bg-white"
-                      placeholder="1 tab"
-                      value={r.dose}
-                      onFocus={() => setActiveRowIdx(i)}
-                      onChange={(e) => updateRow(i, "dose", e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="p-label" htmlFor={`freq-${i}`}>How often</label>
-                    <input
-                      id={`freq-${i}`}
-                      className="p-input !min-h-10 text-sm bg-white"
-                      placeholder="TDS"
-                      value={r.freq}
-                      onFocus={() => setActiveRowIdx(i)}
-                      onChange={(e) => updateRow(i, "freq", e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="p-label" htmlFor={`days-${i}`}>Duration</label>
-                    <input
-                      id={`days-${i}`}
-                      className="p-input !min-h-10 text-sm bg-white"
-                      placeholder="1 week"
-                      value={r.days}
-                      onFocus={() => setActiveRowIdx(i)}
-                      onChange={(e) => updateRow(i, "days", e.target.value)}
-                    />
+                  <div className="grid grid-cols-3 gap-2 sm:contents">
+                    <div>
+                      <label className="p-label" htmlFor={`dose-${i}`}>Dose</label>
+                      <input
+                        id={`dose-${i}`}
+                        className="p-input !min-h-10 text-xs sm:text-sm bg-white !px-2.5 sm:!px-3.5"
+                        placeholder="1 tab"
+                        value={r.dose}
+                        onFocus={() => setActiveRowIdx(i)}
+                        onChange={(e) => updateRow(i, "dose", e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="p-label" htmlFor={`freq-${i}`}>Freq.</label>
+                      <input
+                        id={`freq-${i}`}
+                        className="p-input !min-h-10 text-xs sm:text-sm bg-white !px-2.5 sm:!px-3.5"
+                        placeholder="TDS"
+                        value={r.freq}
+                        onFocus={() => setActiveRowIdx(i)}
+                        onChange={(e) => updateRow(i, "freq", e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="p-label" htmlFor={`days-${i}`}>Duration</label>
+                      <input
+                        id={`days-${i}`}
+                        className="p-input !min-h-10 text-xs sm:text-sm bg-white !px-2.5 sm:!px-3.5"
+                        placeholder="1 wk"
+                        value={r.days}
+                        onFocus={() => setActiveRowIdx(i)}
+                        onChange={(e) => updateRow(i, "days", e.target.value)}
+                      />
+                    </div>
                   </div>
                   <button
                     type="button"
-                    className="p-btn p-btn-ghost self-end !min-h-10 px-2.5 text-rose-700"
+                    className="p-btn p-btn-ghost hidden sm:inline-flex self-end !min-h-10 px-2.5 text-rose-700"
                     aria-label="Remove medicine"
                     onClick={() => setRows((prev) => (prev.length === 1 ? [{ ...EMPTY_ROW }] : prev.filter((_, j) => j !== i)))}
                   >
@@ -769,7 +783,7 @@ export function TypedRx({
                 {/* Timing instruction & quick tap pills */}
                 <div className="flex flex-wrap items-center gap-2">
                   <input
-                    className="p-input !min-h-8 !py-1 text-xs flex-1 min-w-[12rem] bg-white"
+                    className="p-input !min-h-9 !py-1 text-xs min-w-0 w-full sm:flex-1 bg-white"
                     placeholder="Instructions (e.g. After food / Apply locally at night)"
                     value={r.timing}
                     onFocus={() => setActiveRowIdx(i)}
@@ -1054,18 +1068,18 @@ export function TypedRx({
         </div>
 
         {/* ── Action Buttons ── */}
-        <div className="flex flex-wrap items-center gap-3 border-t border-p-border pt-4">
-          <button type="button" onClick={() => setPreviewOpen(true)} className="p-btn p-btn-ghost">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 border-t border-p-border pt-4">
+          <button type="button" onClick={() => setPreviewOpen(true)} className="p-btn p-btn-ghost text-xs sm:text-sm">
             <Eye size={15} /> Preview Rx
           </button>
           <button
             type="button"
             onClick={async () => (await buildPdf()).save(fileName)}
-            className="p-btn p-btn-ghost"
+            className="p-btn p-btn-ghost text-xs sm:text-sm"
           >
             <Download size={15} /> Download PDF
           </button>
-          <button type="button" disabled={busy} onClick={saveToVisit} className="p-btn">
+          <button type="button" disabled={busy} onClick={saveToVisit} className="p-btn col-span-2 sm:col-auto sm:ml-auto text-xs sm:text-sm">
             <Check size={16} /> {busy ? "Saving PDF..." : "Save to this visit"}
           </button>
         </div>
