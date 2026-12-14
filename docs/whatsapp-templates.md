@@ -6,10 +6,10 @@ WhatsApp only lets a business start a conversation outside the 24-hour customer 
 
 | Name | Header | Body text | Button |
 |---|---|---|---|
-| `booking_confirmation` | none | Hello {{1}}, your online consultation for {{2}} with Dr. Sharmistha Bhattacharyya is confirmed for {{3}} at {{4}} (IST). Google Meet link: {{5}} | none |
+| `booking_confirmation` | none | Hello {{1}}, your online consultation for {{2}} with Dr. Sharmistha Bhattacharyya is confirmed for {{3}} at {{4}} (IST). Google Meet link: {{5}}. Please join 5 minutes early. | none |
 | `payment_receipt` | **Document (PDF)** | Hello {{1}}, we have received your payment of Rs. {{2}}. Please find your receipt ({{3}}) attached above. | none |
-| `appointment_reminder` | none | Hello {{1}}, a reminder of your consultation with Dr. Sharmistha Bhattacharyya on {{2}} at {{3}} (IST). Google Meet link: {{4}} | none |
-| `appointment_rescheduled` | none | Hello {{1}}, your consultation has been moved to {{2}} at {{3}} (IST). Google Meet link: {{4}} | none |
+| `appointment_reminder` | none | Hello {{1}}, a reminder of your consultation with Dr. Sharmistha Bhattacharyya on {{2}} at {{3}} (IST). Google Meet link: {{4}}. Please contact us if you need to reschedule. | none |
+| `appointment_rescheduled` | none | Hello {{1}}, your consultation with Dr. Sharmistha Bhattacharyya has been moved to {{2}} at {{3}} (IST). Google Meet link: {{4}}. Please contact us if you need any help. | none |
 | `appointment_cancelled` | none | Hello {{1}}, your consultation on {{2}} has been cancelled. Please contact us to book a new time. | none |
 | `prescription_ready` | **Document (PDF)** | Hello {{1}}, please find your prescription from Dr. Sharmistha Bhattacharyya attached above. Reply here if you have any questions. | none |
 | `report_ready` | **Document (PDF)** | Hello {{1}}, please find your clinical report from Dr. Sharmistha Bhattacharyya's clinic attached above. | none |
