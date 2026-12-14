@@ -19,8 +19,8 @@ export async function expireHolds() {
   await db().from("appointments").update({ status: "expired" }).eq("status", "held").lt("hold_expires_at", new Date().toISOString());
 }
 
-export async function availableSlots(date: string): Promise<string[]> {
-  const base = slotsFor(date).filter((t) => slotStart(date, t).getTime() > Date.now() + 30 * 60_000);
+export async function availableSlots(date: string, leadMinutes = 30): Promise<string[]> {
+  const base = slotsFor(date).filter((t) => slotStart(date, t).getTime() > Date.now() + leadMinutes * 60_000);
   if (!base.length || !dbConfigured()) return base;
   await expireHolds();
   const from = new Date(`${date}T00:00:00+05:30`), to = new Date(from.getTime() + 864e5);
@@ -35,19 +35,42 @@ export async function availableSlots(date: string): Promise<string[]> {
   });
 }
 
-// Reserve the slot for 10 minutes while the patient pays. The unique index makes double booking impossible.
-export async function createHold(b: BookingInput & { phone: string }, feePaise: number) {
+async function upsertPatientAndInsertAppt(
+  b: BookingInput & { phone: string },
+  feePaise: number,
+  mode: "held" | "confirmed",
+) {
   const { data: patient, error: pe } = await db().from("patients")
     .upsert({ full_name: b.name, phone: normalizePhone(b.phone), ...(b.email ? { email: b.email } : {}) }, { onConflict: "phone" }).select().single();
   if (pe) throw pe;
   await expireHolds();
   const start = slotStart(b.date, b.time), ref = `BK-${randomUUID().slice(0, 8).toUpperCase()}`;
+  const isConfirmed = mode === "confirmed";
   const { data: appt, error } = await db().from("appointments").insert({
-    ref, patient_id: patient.id, service: b.service, mode: "online", starts_at: start.toISOString(), ends_at: new Date(start.getTime() + SLOT_MS).toISOString(),
-    status: "held", hold_expires_at: new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(), fee_paise: feePaise, notes: b.message || null, attribution: b.attribution ?? {},
+    ref, patient_id: patient.id, service: b.service, mode: "online",
+    starts_at: start.toISOString(), ends_at: new Date(start.getTime() + SLOT_MS).toISOString(),
+    status: mode,
+    hold_expires_at: isConfirmed ? null : new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(),
+    confirmed_at: isConfirmed ? new Date().toISOString() : null,
+    reminded_24h: isConfirmed ? start.getTime() - Date.now() < 24 * 3600e3 : false,
+    reminded_1h: isConfirmed ? start.getTime() - Date.now() < 90 * 60e3 : false,
+    fee_paise: feePaise, notes: b.message || null, attribution: b.attribution ?? {},
   }).select().single();
   if (error) return { taken: error.code === "23505", error };
   return { appt, patient };
+}
+
+// Reserve the slot for 10 minutes while the patient pays. The unique index makes double booking impossible.
+export async function createHold(b: BookingInput & { phone: string }, feePaise: number) {
+  return upsertPatientAndInsertAppt(b, feePaise, "held");
+}
+
+// Confirm immediately when online payment gateway (Razorpay) keys are not configured yet; clinic desk collects the fee directly.
+export async function confirmDirectBooking(b: BookingInput & { phone: string }, feePaise: number) {
+  const created = await upsertPatientAndInsertAppt(b, feePaise, "confirmed");
+  if (!("appt" in created)) return created;
+  await afterConfirm(created.appt, created.patient, null);
+  return { appt: created.appt, patient: created.patient };
 }
 
 export async function releaseHold(apptId: string) { await db().from("appointments").update({ status: "expired" }).eq("id", apptId).eq("status", "held"); }
@@ -74,7 +97,7 @@ export async function confirmPayment(o: { orderId: string; paymentId: string; me
   return { ok: true as const };
 }
 
-async function afterConfirm(a: any, p: P, pay: any) {
+async function afterConfirm(a: any, p: P, pay: any | null) {
   let meetLink: string | null = a.meet_link;
   if (googleConfigured()) {
     try {
@@ -87,15 +110,21 @@ async function afterConfirm(a: any, p: P, pay: any) {
     }
   }
   let inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null = null;
-  try {
-    const { data: no } = await db().rpc("next_invoice_no"), invoiceNo = String(no), amountInr = Math.round(pay.amount_paise / 100);
-    const pdf = await buildInvoicePdf({ invoiceNo, date: fmtDateLong(new Date()), patient: p.full_name, phone: p.phone, service: a.service, slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`, amountInr, paymentId: pay.rzp_payment_id ?? "", method: pay.method ?? undefined });
-    const doc = await saveDocument({ patientId: p.id, appointmentId: a.id, kind: "invoice", filename: `${invoiceNo}.pdf`, mime: "application/pdf", bytes: pdf });
-    await db().from("payments").update({ invoice_no: invoiceNo }).eq("id", pay.id);
-    inv = { docId: doc.id, invoiceNo, amountInr, pdfBytes: pdf };
-  } catch (e) { await audit(null, "invoice_failed", "payment", pay.id, { error: String(e) }); }
-  await notifyBookingConfirmed({ ...a, meet_link: meetLink }, p, inv);
-  await notifyClinic(`New booking ${a.ref}`, `<p><b>${p.full_name}</b> (${p.phone}) booked an online consultation for <b>${a.service}</b> on ${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)}.</p>`);
+  if (pay) {
+    try {
+      const { data: no } = await db().rpc("next_invoice_no"), invoiceNo = String(no), amountInr = Math.round(pay.amount_paise / 100);
+      const pdf = await buildInvoicePdf({ invoiceNo, date: fmtDateLong(new Date()), patient: p.full_name, phone: p.phone, service: a.service, slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`, amountInr, paymentId: pay.rzp_payment_id ?? "", method: pay.method ?? undefined });
+      const doc = await saveDocument({ patientId: p.id, appointmentId: a.id, kind: "invoice", filename: `${invoiceNo}.pdf`, mime: "application/pdf", bytes: pdf });
+      await db().from("payments").update({ invoice_no: invoiceNo }).eq("id", pay.id);
+      inv = { docId: doc.id, invoiceNo, amountInr, pdfBytes: pdf };
+    } catch (e) { await audit(null, "invoice_failed", "payment", pay.id, { error: String(e) }); }
+  }
+  const feeInr = Math.round((a.fee_paise ?? 0) / 100);
+  await notifyBookingConfirmed({ ...a, meet_link: meetLink }, p, inv, pay ? undefined : { feePendingInr: feeInr });
+  await notifyClinic(
+    pay ? `New booking ${a.ref}` : `New booking ${a.ref} (fee payment pending)`,
+    `<p><b>${p.full_name}</b> (${p.phone}) booked an online consultation for <b>${a.service}</b> on ${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)}.</p>${pay ? "" : `<p><b>Consultation fee applicable:</b> Rs. ${feeInr.toLocaleString("en-IN")} (collect directly via UPI / clinic desk — online payment gateway not active yet).</p>`}`,
+  );
 }
 
 const load = async (id: string) => (await db().from("appointments").select("*, patients(*)").eq("id", id).maybeSingle()).data;

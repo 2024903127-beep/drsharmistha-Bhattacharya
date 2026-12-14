@@ -10,7 +10,7 @@ export default async function Appointments() {
   const rows = await listAppointments();
   return (
     <>
-      <PageHeader title="Appointments" sub="Online bookings appear here after payment. Rescheduling and cancelling notify the patient and update Google Calendar." />
+      <PageHeader title="Appointments" sub="Booked online consultations appear here automatically. Rescheduling and cancelling notify the patient and update Google Calendar." />
       <Table min="60rem" rows={rows} cols={[
         { h: "When", c: (r) => r.when },
         { h: "Patient", c: (r) => <><Link className="font-semibold underline-offset-2 hover:underline" href={`/staff/patients/${r.patientId}`}>{r.patient}</Link><br /><span className="text-xs text-p-muted">{r.phone}</span></> },

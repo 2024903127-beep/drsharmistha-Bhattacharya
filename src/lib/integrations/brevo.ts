@@ -126,6 +126,7 @@ export const EmailService = {
     receiptUrl?: string | null;
     receiptNo?: string | null;
     amountInr?: number | null;
+    feePendingInr?: number | null;
     pdfBase64?: string;
   }) {
     const content = `
@@ -140,6 +141,7 @@ export const EmailService = {
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Reference:</strong> ${esc(params.ref)}</td></tr>
         ${params.meetLink ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#173d32;">${params.meetLink}</a></td></tr>` : ""}
         ${params.receiptNo ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Receipt no.:</strong> ${esc(params.receiptNo)} &nbsp;·&nbsp; ₹${params.amountInr?.toLocaleString("en-IN")}.00</td></tr>` : ""}
+        ${!params.receiptNo && params.feePendingInr ? `<tr><td style="font-size:13px;color:#92400e;padding:5px 0;"><strong>Consultation Fee Applicable:</strong> ₹${params.feePendingInr.toLocaleString("en-IN")} (our clinic desk will coordinate payment prior to your session)</td></tr>` : ""}
       </table>
 
       ${!params.meetLink ? `<p style="font-size:14px;color:#4b5563;"><em>Your Google Meet link will be shared before the consultation.</em></p>` : ""}

@@ -70,6 +70,7 @@ export async function notifyBookingConfirmed(
   a: A,
   p: P,
   inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null,
+  opts?: { feePendingInr?: number | null },
 ) {
   const c = { a: a.id, p: p.id };
   const [d, t] = slot(a);
@@ -127,6 +128,7 @@ export async function notifyBookingConfirmed(
       receiptUrl: receiptUrl ?? null,
       receiptNo: inv?.invoiceNo ?? null,
       amountInr: inv?.amountInr ?? null,
+      feePendingInr: inv ? null : (opts?.feePendingInr ?? null),
       pdfBase64: inv?.pdfBytes ? inv.pdfBytes.toString("base64") : undefined,
     }).catch((e): Sent => ({ ok: false, error: String(e) }));
     await logEmail(c, p.email, "booking_confirmation", r);
