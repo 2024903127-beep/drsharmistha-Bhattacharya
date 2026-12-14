@@ -86,13 +86,13 @@ async function afterConfirm(a: any, p: P, pay: any) {
       await notifyClinic(`Meet link failed for ${a.ref}`, `<p>Booking ${a.ref} for ${p.full_name} is confirmed but the Google Meet link could not be created. Please send a link manually.</p>`);
     }
   }
-  let inv: { docId: string; invoiceNo: string; amountInr: number } | null = null;
+  let inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null = null;
   try {
     const { data: no } = await db().rpc("next_invoice_no"), invoiceNo = String(no), amountInr = Math.round(pay.amount_paise / 100);
     const pdf = await buildInvoicePdf({ invoiceNo, date: fmtDateLong(new Date()), patient: p.full_name, phone: p.phone, service: a.service, slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`, amountInr, paymentId: pay.rzp_payment_id ?? "", method: pay.method ?? undefined });
     const doc = await saveDocument({ patientId: p.id, appointmentId: a.id, kind: "invoice", filename: `${invoiceNo}.pdf`, mime: "application/pdf", bytes: pdf });
     await db().from("payments").update({ invoice_no: invoiceNo }).eq("id", pay.id);
-    inv = { docId: doc.id, invoiceNo, amountInr };
+    inv = { docId: doc.id, invoiceNo, amountInr, pdfBytes: pdf };
   } catch (e) { await audit(null, "invoice_failed", "payment", pay.id, { error: String(e) }); }
   await notifyBookingConfirmed({ ...a, meet_link: meetLink }, p, inv);
   await notifyClinic(`New booking ${a.ref}`, `<p><b>${p.full_name}</b> (${p.phone}) booked an online consultation for <b>${a.service}</b> on ${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)}.</p>`);

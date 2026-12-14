@@ -126,6 +126,7 @@ export const EmailService = {
     receiptUrl?: string | null;
     receiptNo?: string | null;
     amountInr?: number | null;
+    pdfBase64?: string;
   }) {
     const content = `
       <p style="margin-top:0;">Dear <strong>${esc(params.patientName)}</strong>,</p>
@@ -145,11 +146,15 @@ export const EmailService = {
       <p style="font-size:14px;color:#4b5563;">Please join 2–3 minutes early so we can start on time.</p>
       ${params.receiptUrl ? `<p style="font-size:14px;color:#4b5563;">Your receipt: <a href="${params.receiptUrl}" style="color:#173d32;font-weight:600;">view / download (link valid 30 days)</a></p>` : ""}
     `;
+    const attachments = params.pdfBase64
+      ? [{ name: `Receipt-${params.receiptNo || params.ref}.pdf`, content: params.pdfBase64, type: "application/pdf" }]
+      : undefined;
     return sendEmail({
       to: params.to, toName: params.patientName,
       subject: `Consultation confirmed — ${params.ref}`,
       html: emailLayout("Your consultation is confirmed", content,
         params.meetLink ? { label: "Join Google Meet", url: params.meetLink } : undefined),
+      attachments,
     });
   },
 
@@ -189,20 +194,25 @@ export const EmailService = {
     patientName: string;
     kind: "prescription" | "report";
     docUrl: string;
+    attachment?: { name: string; contentBase64: string; type: string };
   }) {
     const isReport = params.kind === "report";
     const title = isReport ? "A new report is ready" : "Your prescription is ready";
     const content = `
       <p style="margin-top:0;">Dear <strong>${esc(params.patientName)}</strong>,</p>
       <p>${isReport
-        ? "A new clinical report from Dr. Sharmistha Bhattacharyya's clinic has been added to your file."
-        : "Your prescription from Dr. Sharmistha Bhattacharyya is ready."
-      } The secure link below is valid for <strong>30 days</strong>.</p>
+        ? "Please find your clinical report from Dr. Sharmistha Bhattacharyya's clinic attached to this email."
+        : "Please find your prescription from Dr. Sharmistha Bhattacharyya attached to this email."
+      } You can also open it anytime via the secure link below (valid for <strong>30 days</strong>).</p>
     `;
+    const attachments = params.attachment
+      ? [{ name: params.attachment.name, content: params.attachment.contentBase64, type: params.attachment.type }]
+      : undefined;
     return sendEmail({
       to: params.to, toName: params.patientName,
       subject: `${title} — Dr. Sharmistha Bhattacharyya`,
       html: emailLayout(title, content, { label: `View ${isReport ? "report" : "prescription"} securely`, url: params.docUrl }),
+      attachments,
     });
   },
 

@@ -25,6 +25,11 @@ export async function getDocument(id: string) {
   return data as { id: string; patient_id: string; kind: string; filename: string; mime: string; storage_key: string } | null;
 }
 
+export async function getDocumentBytes(storageKey: string): Promise<Buffer> {
+  const stream = await getFile(storageKey);
+  return Buffer.from(await new Response(stream).arrayBuffer());
+}
+
 export async function streamDocument(doc: { filename: string; mime: string; storage_key: string }) {
   return new Response(await getFile(doc.storage_key), {
     headers: { "Content-Type": doc.mime, "Content-Disposition": `inline; filename="${doc.filename.replace(/[^\w.-]/g, "_")}"`, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff" },

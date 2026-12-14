@@ -1,8 +1,15 @@
 import "server-only";
 import { db, dbConfigured } from "./db";
-import { sendTemplate, type Sent } from "./integrations/whatsapp";
+import {
+  isWaSupportedMedia,
+  sendTemplate,
+  uploadMedia,
+  whatsappConfigured,
+  type Sent,
+  type WaMediaAttachment,
+} from "./integrations/whatsapp";
 import { EmailService } from "./integrations/brevo";
-import { docToken } from "./documents";
+import { docToken, getDocumentBytes } from "./documents";
 import { fmtDateLong, fmtTime } from "./fmt";
 import { site } from "./site";
 
@@ -25,9 +32,27 @@ async function record(c: Ctx, channel: "whatsapp" | "email", template: string, t
   } catch { /* logging must never break sending */ }
 }
 
-async function wa(c: Ctx, to: string, template: string, params: string[], buttonToken?: string) {
-  const r = await sendTemplate({ to, name: template, params, buttonToken })
-    .catch((e): Sent => ({ ok: false, error: String(e) }));
+async function wa(
+  c: Ctx,
+  to: string,
+  template: string,
+  params: string[],
+  opts?: {
+    buttonToken?: string;
+    mediaHeader?: WaMediaAttachment;
+    fallbackMedia?: WaMediaAttachment;
+    fallbackText?: string;
+  },
+) {
+  const r = await sendTemplate({
+    to,
+    name: template,
+    params,
+    buttonToken: opts?.buttonToken,
+    mediaHeader: opts?.mediaHeader,
+    fallbackMedia: opts?.fallbackMedia,
+    fallbackText: opts?.fallbackText,
+  }).catch((e): Sent => ({ ok: false, error: String(e) }));
   await record(c, "whatsapp", r.templateUsed ?? template, to, r);
   return r;
 }
@@ -44,24 +69,51 @@ const meet = (a: A) => a.meet_link || "shared before your consultation";
 export async function notifyBookingConfirmed(
   a: A,
   p: P,
-  inv: { docId: string; invoiceNo: string; amountInr: number } | null,
+  inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null,
 ) {
   const c = { a: a.id, p: p.id };
   const [d, t] = slot(a);
   const out: Sent[] = [];
 
   // WhatsApp — booking confirmation
-  out.push(await wa(c, p.phone, "booking_confirmation", [p.full_name, a.service, d, t, meet(a)]));
+  out.push(
+    await wa(c, p.phone, "booking_confirmation", [p.full_name, a.service, d, t, meet(a)], {
+      fallbackText:
+        `Hello ${p.full_name}, your online consultation for ${a.service} with Dr. Sharmistha Bhattacharyya is confirmed for ${d} at ${t} (IST).` +
+        `${a.meet_link ? `\nGoogle Meet: ${a.meet_link}` : ""}`,
+    }),
+  );
 
-  // WhatsApp — payment receipt (if paid)
+  // WhatsApp — payment receipt (attach PDF directly when available!)
   if (inv) {
-    out.push(await wa(c, p.phone, "payment_receipt",
-      [p.full_name, String(inv.amountInr), inv.invoiceNo],
-      await docToken(inv.docId),
-    ));
+    const token = await docToken(inv.docId);
+    const filename = `Receipt-${inv.invoiceNo}.pdf`;
+    let uploaded: WaMediaAttachment | undefined;
+    if (whatsappConfigured() && inv.pdfBytes) {
+      const up = await uploadMedia({ filename, mime: "application/pdf", bytes: inv.pdfBytes }).catch(() => ({
+        ok: false as const,
+        id: undefined,
+      }));
+      if (up.ok && up.id) {
+        uploaded = {
+          mediaId: up.id,
+          filename,
+          mime: "application/pdf",
+          caption: `Hello ${p.full_name}, thank you for your payment of Rs. ${inv.amountInr}. Please find your receipt (${inv.invoiceNo}) attached.`,
+        };
+      }
+    }
+    out.push(
+      await wa(c, p.phone, "payment_receipt", [p.full_name, String(inv.amountInr), inv.invoiceNo], {
+        buttonToken: token,
+        mediaHeader: uploaded,
+        fallbackMedia: uploaded,
+        fallbackText: `Hello ${p.full_name}, we have received Rs. ${inv.amountInr}. Your receipt (${inv.invoiceNo}): ${site.url}/d/${token}`,
+      }),
+    );
   }
 
-  // Email — booking confirmation
+  // Email — booking confirmation (already attaches Receipt PDF)
   if (p.email) {
     const receiptUrl = inv ? `${site.url}/d/${await docToken(inv.docId)}` : undefined;
     const r = await EmailService.sendBookingConfirmation({
@@ -75,6 +127,7 @@ export async function notifyBookingConfirmed(
       receiptUrl: receiptUrl ?? null,
       receiptNo: inv?.invoiceNo ?? null,
       amountInr: inv?.amountInr ?? null,
+      pdfBase64: inv?.pdfBytes ? inv.pdfBytes.toString("base64") : undefined,
     }).catch((e): Sent => ({ ok: false, error: String(e) }));
     await logEmail(c, p.email, "booking_confirmation", r);
     out.push(r);
@@ -83,20 +136,50 @@ export async function notifyBookingConfirmed(
   return out;
 }
 
-// ── Document ready (prescription / report) ───────────────────────────────────
+// ── Document ready (prescription / report — attaches PDF/photo directly!) ──────
 export async function notifyDocument(
-  doc: { id: string; kind: string },
+  doc: { id: string; kind: string; filename?: string; mime?: string; storage_key?: string },
   p: P,
   appointmentId?: string | null,
 ) {
   const c = { a: appointmentId ?? undefined, p: p.id };
   const isReport = doc.kind === "report";
+  const docWord = isReport ? "clinical report" : "prescription";
   const template = isReport ? "report_ready" : "prescription_ready";
   const token = await docToken(doc.id);
   const url = `${site.url}/d/${token}`;
+  const filename = doc.filename || (isReport ? "clinical-report.pdf" : "prescription.pdf");
+  const mime = doc.mime || "application/pdf";
+
+  let fileBytes: Buffer | null = null;
+  if (doc.storage_key) {
+    fileBytes = await getDocumentBytes(doc.storage_key).catch(() => null);
+  }
+
+  // Upload file to Meta Media API so WhatsApp sends the real PDF/image instead of exposing a link
+  let waMedia: WaMediaAttachment | undefined;
+  if (whatsappConfigured() && fileBytes && isWaSupportedMedia(mime)) {
+    const up = await uploadMedia({ filename, mime, bytes: fileBytes }).catch(() => ({
+      ok: false as const,
+      id: undefined,
+    }));
+    if (up.ok && up.id) {
+      waMedia = {
+        mediaId: up.id,
+        filename,
+        mime,
+        caption: `Hello ${p.full_name}, please find your ${docWord} from Dr. Sharmistha Bhattacharyya's clinic attached.`,
+      };
+    }
+  }
 
   const results: Sent[] = [
-    await wa(c, p.phone, template, [p.full_name], token),
+    await wa(c, p.phone, template, [p.full_name], {
+      buttonToken: token,
+      mediaHeader: waMedia,
+      fallbackMedia: waMedia,
+      fallbackText: `Hello ${p.full_name}, your ${docWord} from Dr. Sharmistha Bhattacharyya's clinic is ready.\n\nDownload securely (valid 30 days): ${url}`,
+    }),
   ];
 
   if (p.email) {
@@ -105,6 +188,9 @@ export async function notifyDocument(
       patientName: p.full_name,
       kind: isReport ? "report" : "prescription",
       docUrl: url,
+      attachment: fileBytes
+        ? { name: filename, contentBase64: fileBytes.toString("base64"), type: mime }
+        : undefined,
     }).catch((e): Sent => ({ ok: false, error: String(e) }));
     await logEmail(c, p.email, template, r);
     results.push(r);
@@ -122,7 +208,13 @@ export async function notifyChange(kind: Change, a: A, p: P) {
   const results: Sent[] = [];
 
   if (kind === "rescheduled") {
-    results.push(await wa(c, p.phone, "appointment_rescheduled", [p.full_name, d, t, meet(a)]));
+    results.push(
+      await wa(c, p.phone, "appointment_rescheduled", [p.full_name, d, t, meet(a)], {
+        fallbackText:
+          `Hello ${p.full_name}, your consultation with Dr. Sharmistha Bhattacharyya has been moved to ${d} at ${t} (IST).` +
+          `${a.meet_link ? `\nGoogle Meet: ${a.meet_link}` : ""}`,
+      }),
+    );
     if (p.email) {
       const r = await EmailService.sendRescheduled({ to: p.email, patientName: p.full_name, dateLabel: d, timeLabel: t, meetLink: a.meet_link })
         .catch((e): Sent => ({ ok: false, error: String(e) }));
@@ -130,7 +222,11 @@ export async function notifyChange(kind: Change, a: A, p: P) {
       results.push(r);
     }
   } else if (kind === "cancelled") {
-    results.push(await wa(c, p.phone, "appointment_cancelled", [p.full_name, d]));
+    results.push(
+      await wa(c, p.phone, "appointment_cancelled", [p.full_name, d], {
+        fallbackText: `Hello ${p.full_name}, your consultation scheduled for ${d} has been cancelled. Please message us here or call ${site.phone} to book a new time.`,
+      }),
+    );
     if (p.email) {
       const r = await EmailService.sendCancelled({ to: p.email, patientName: p.full_name, dateLabel: d })
         .catch((e): Sent => ({ ok: false, error: String(e) }));
@@ -138,7 +234,13 @@ export async function notifyChange(kind: Change, a: A, p: P) {
       results.push(r);
     }
   } else if (kind === "reminder_24h" || kind === "reminder_1h") {
-    results.push(await wa(c, p.phone, "appointment_reminder", [p.full_name, d, t, meet(a)]));
+    results.push(
+      await wa(c, p.phone, "appointment_reminder", [p.full_name, d, t, meet(a)], {
+        fallbackText:
+          `Hello ${p.full_name}, friendly reminder for your consultation with Dr. Sharmistha Bhattacharyya on ${d} at ${t} (IST).` +
+          `${a.meet_link ? `\nGoogle Meet: ${a.meet_link}` : ""}`,
+      }),
+    );
     if (p.email) {
       const r = await EmailService.sendReminder({
         to: p.email, patientName: p.full_name, service: a.service,
@@ -149,7 +251,11 @@ export async function notifyChange(kind: Change, a: A, p: P) {
       results.push(r);
     }
   } else if (kind === "followup") {
-    results.push(await wa(c, p.phone, "followup_checkin", [p.full_name]));
+    results.push(
+      await wa(c, p.phone, "followup_checkin", [p.full_name], {
+        fallbackText: `Hello ${p.full_name}, thank you for consulting with Dr. Sharmistha Bhattacharyya. Reply here or call ${site.phone} if you have any questions about your plan.`,
+      }),
+    );
     if (p.email) {
       const r = await EmailService.sendFollowUp({ to: p.email, patientName: p.full_name })
         .catch((e): Sent => ({ ok: false, error: String(e) }));

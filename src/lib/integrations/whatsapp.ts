@@ -5,7 +5,7 @@ export type Sent = {
   skipped?: boolean;
   id?: string;
   error?: string;
-  via?: "template" | "text_fallback" | "text";
+  via?: "template" | "media_fallback" | "text_fallback" | "text";
   templateUsed?: string;
   languageUsed?: string;
 };
@@ -39,7 +39,7 @@ export const WHATSAPP_TEMPLATE_SLOTS: readonly WaTemplateSlot[] = [
     key: "payment_receipt",
     envVar: "WHATSAPP_TEMPLATE_PAYMENT_RECEIPT",
     defaultName: "payment_receipt",
-    trigger: "Payment confirmed (receipt button)",
+    trigger: "Payment confirmed (receipt attachment)",
     paramLabels: ["Patient name", "Amount (INR)", "Receipt no."],
     hasUrlButton: true,
   },
@@ -89,8 +89,18 @@ export const WHATSAPP_TEMPLATE_SLOTS: readonly WaTemplateSlot[] = [
   },
 ] as const;
 
+export type WaMediaAttachment = {
+  mediaId: string;
+  filename: string;
+  mime: string;
+  caption?: string;
+};
+
 export const whatsappConfigured = () => Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
 const clean = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 900);
+const safeWaFilename = (name: string) => (name || "document.pdf").replace(/[^\w.-]+/g, "_").slice(-100);
+const isWaImageMime = (mime: string) => /^image\/(jpeg|jpg|png|webp)$/i.test(mime);
+export const isWaSupportedMedia = (mime: string) => mime === "application/pdf" || isWaImageMime(mime);
 
 export function defaultWaLang(): string {
   return process.env.WHATSAPP_LANG?.trim() || "en";
@@ -153,20 +163,83 @@ function isTranslationError(r: RawSendResult): boolean {
   return r.code === 132001 || /translation/i.test(r.error ?? "");
 }
 
-// ─── Template sender (transparent diagnostics + optional 24h window fallback) ─
-export async function sendTemplate(o: {
-  to: string;
-  name: string;
+function isParamMismatchError(r: RawSendResult): boolean {
+  return r.code === 132000 || r.code === 132012 || /parameter/i.test(r.error ?? "");
+}
+
+/** Upload a PDF or image to Meta Cloud API (/media) so it can be attached directly without sharing a link. */
+export async function uploadMedia(file: {
+  filename: string;
+  mime: string;
+  bytes: Buffer;
+}): Promise<{ ok: boolean; id?: string; error?: string }> {
+  if (!whatsappConfigured()) return { ok: false, error: "WhatsApp is not configured" };
+  if (!isWaSupportedMedia(file.mime)) return { ok: false, error: `Unsupported WhatsApp media type: ${file.mime}` };
+
+  const form = new FormData();
+  form.append("messaging_product", "whatsapp");
+  form.append("type", file.mime);
+  const name = safeWaFilename(file.filename);
+  form.append("file", new Blob([new Uint8Array(file.bytes)], { type: file.mime }), name);
+
+  const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/media`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
+    body: form,
+  });
+  const j = await r.json().catch(() => ({}));
+  return r.ok && j.id ? { ok: true, id: String(j.id) } : { ok: false, error: j.error?.message ?? `HTTP ${r.status}` };
+}
+
+/** Send a direct PDF document or image attachment inside the 24-hour customer window (no URL pasted in chat). */
+export async function sendMediaMessage(to: string, media: WaMediaAttachment): Promise<Sent> {
+  const filename = safeWaFilename(media.filename);
+  if (isWaImageMime(media.mime)) {
+    const r = await _send(to, {
+      recipient_type: "individual",
+      type: "image",
+      image: {
+        id: media.mediaId,
+        ...(media.caption ? { caption: clean(media.caption) } : {}),
+      },
+    });
+    return { ...r, via: "media_fallback" };
+  }
+
+  const r = await _send(to, {
+    recipient_type: "individual",
+    type: "document",
+    document: {
+      id: media.mediaId,
+      filename,
+      ...(media.caption ? { caption: clean(media.caption) } : {}),
+    },
+  });
+  return { ...r, via: "media_fallback" };
+}
+
+function buildTemplateComponents(o: {
   params: string[];
-  /** Dynamic part of URL button (e.g. document token) */
   buttonToken?: string;
-  /** Optional Meta language code override (defaults to WHATSAPP_LANG or "en") */
-  language?: string;
-  /** Set false for strict template testing so plain-text fallback does not mask Meta errors */
-  allowFallback?: boolean;
-}): Promise<Sent> {
-  const templateUsed = resolveTemplateName(o.name);
+  mediaHeader?: WaMediaAttachment;
+}): object[] {
   const components: object[] = [];
+  if (o.mediaHeader) {
+    components.push({
+      type: "header",
+      parameters: [
+        isWaImageMime(o.mediaHeader.mime)
+          ? { type: "image", image: { id: o.mediaHeader.mediaId } }
+          : {
+              type: "document",
+              document: {
+                id: o.mediaHeader.mediaId,
+                filename: safeWaFilename(o.mediaHeader.filename),
+              },
+            },
+      ],
+    });
+  }
   if (o.params.length > 0) {
     components.push({
       type: "body",
@@ -181,8 +254,30 @@ export async function sendTemplate(o: {
       parameters: [{ type: "text", text: o.buttonToken }],
     });
   }
+  return components;
+}
 
-  const sendAttempt = (lang: string) =>
+// ─── Template sender (Media-header aware + direct PDF/polite fallback) ────────
+export async function sendTemplate(o: {
+  to: string;
+  name: string;
+  params: string[];
+  /** Dynamic part of URL button (used only if Meta template includes a URL button) */
+  buttonToken?: string;
+  /** Uploaded media attachment to attach directly in template Header (works 24/7 outside 24h) */
+  mediaHeader?: WaMediaAttachment;
+  /** Uploaded media attachment to send directly if template rejects (works cleanly inside 24h) */
+  fallbackMedia?: WaMediaAttachment;
+  /** Polite fallback wording if template fails and no media fallback applies */
+  fallbackText?: string;
+  /** Optional Meta language code override (defaults to WHATSAPP_LANG or "en") */
+  language?: string;
+  /** Set false to disallow fallback when template fails */
+  allowFallback?: boolean;
+}): Promise<Sent> {
+  const templateUsed = resolveTemplateName(o.name);
+
+  const sendAttempt = (lang: string, components: object[]) =>
     _send(o.to, {
       type: "template",
       template: {
@@ -192,19 +287,35 @@ export async function sendTemplate(o: {
       },
     });
 
-  let languageUsed = o.language?.trim() || defaultWaLang();
-  let r = await sendAttempt(languageUsed);
+  // Prefer attaching PDF in header directly; fall back to button-URL layout if user's template uses a URL button instead of media header.
+  const primaryComponents = buildTemplateComponents({
+    params: o.params,
+    buttonToken: o.mediaHeader ? undefined : o.buttonToken,
+    mediaHeader: o.mediaHeader,
+  });
 
-  // Meta distinguishes "en" vs "en_US"; if translation lookup misses and caller did not lock language, try alternate once.
+  let languageUsed = o.language?.trim() || defaultWaLang();
+  let r = await sendAttempt(languageUsed, primaryComponents);
+
   if (!r.ok && !o.language?.trim() && isTranslationError(r)) {
     const alt = alternateEnglishCode(languageUsed);
     if (alt) {
-      const retry = await sendAttempt(alt);
+      const retry = await sendAttempt(alt, primaryComponents);
       if (retry.ok) {
         r = retry;
         languageUsed = alt;
       }
     }
+  }
+
+  // If template in Meta has URL button instead of Media header, retry automatically once.
+  if (!r.ok && o.mediaHeader && o.buttonToken && isParamMismatchError(r)) {
+    const urlBtnComponents = buildTemplateComponents({
+      params: o.params,
+      buttonToken: o.buttonToken,
+    });
+    const retryBtn = await sendAttempt(languageUsed, urlBtnComponents);
+    if (retryBtn.ok) r = retryBtn;
   }
 
   if (r.ok) {
@@ -222,10 +333,28 @@ export async function sendTemplate(o: {
     return { ok: false, error: tplErr, templateUsed, languageUsed };
   }
 
-  // Fallback: plain text works only inside an open 24h patient conversation window.
-  const fallback = o.params.length
-    ? `Dr. Sharmistha Bhattacharyya Clinic:\n${o.params.join(" · ")}${o.buttonToken ? `\nLink: https://drsharmisthabhattacharyya.com/d/${o.buttonToken}` : ""}`
-    : "Update from Dr. Sharmistha Bhattacharyya's clinic.";
+  // 1. Direct PDF / image file attachment inside 24h window (no raw URL shown in chat!)
+  if (o.fallbackMedia) {
+    const mf = await sendMediaMessage(o.to, o.fallbackMedia);
+    if (mf.ok) {
+      return {
+        ok: true,
+        id: mf.id,
+        via: "media_fallback",
+        templateUsed,
+        languageUsed,
+        error: `${tplErr}. Sent direct file attachment (24h window fallback).`,
+      };
+    }
+  }
+
+  // 2. Clean polite plain-text fallback
+  const fallback =
+    o.fallbackText?.trim() ||
+    (o.params.length
+      ? `Hello from Dr. Sharmistha Bhattacharyya's Clinic:\n${o.params.join(" · ")}${o.buttonToken ? `\n\nDocument link: https://drsharmisthabhattacharyya.com/d/${o.buttonToken}` : ""}`
+      : "Update from Dr. Sharmistha Bhattacharyya's clinic.");
+
   const fb = await sendTextMessage(o.to, fallback);
 
   if (fb.ok) {
@@ -247,69 +376,6 @@ export async function sendTemplate(o: {
   };
 }
 
-// ─── Typed helpers ────────────────────────────────────────────────────────────
-export function sendBookingConfirmed(
-  to: string,
-  o: { name: string; date: string; time: string; service: string; meetLink: string },
-) {
-  return sendTemplate({
-    to,
-    name: "booking_confirmation",
-    params: [o.name, o.service, o.date, o.time, o.meetLink],
-  });
-}
-
-export function sendReminder24h(
-  to: string,
-  o: { name: string; date: string; time: string; meetLink: string },
-) {
-  return sendTemplate({
-    to,
-    name: "appointment_reminder",
-    params: [o.name, o.date, o.time, o.meetLink],
-  });
-}
-
-export function sendDocumentReady(
-  to: string,
-  o: { name: string; token: string; kind?: "prescription" | "report" },
-) {
-  return sendTemplate({
-    to,
-    name: o.kind === "report" ? "report_ready" : "prescription_ready",
-    params: [o.name],
-    buttonToken: o.token,
-  });
-}
-
-export function sendPostConsultFollowup(to: string, o: { name: string }) {
-  return sendTemplate({
-    to,
-    name: "followup_checkin",
-    params: [o.name],
-  });
-}
-
-export function sendBookingCancelled(to: string, o: { name: string; date: string }) {
-  return sendTemplate({
-    to,
-    name: "appointment_cancelled",
-    params: [o.name, o.date],
-  });
-}
-
-export function sendPaymentConfirmed(
-  to: string,
-  o: { name: string; amount: string; invoiceNo: string; token: string },
-) {
-  return sendTemplate({
-    to,
-    name: "payment_receipt",
-    params: [o.name, o.amount, o.invoiceNo],
-    buttonToken: o.token,
-  });
-}
-
 // ─── Plain text (works only within 24h customer-initiated window) ─────────────
 export async function sendTextMessage(to: string, text: string): Promise<Sent> {
   const r = await _send(to, {
@@ -318,65 +384,4 @@ export async function sendTextMessage(to: string, text: string): Promise<Sent> {
     text: { body: text },
   });
   return { ...r, via: "text" };
-}
-
-// ─── Live Meta WABA template listing (optional WHATSAPP_WABA_ID) ────────────
-export type MetaTemplateItem = {
-  name: string;
-  status: string;
-  language: string;
-  category: string;
-};
-
-export async function listMetaTemplates(): Promise<{
-  wabaConfigured: boolean;
-  templates: MetaTemplateItem[];
-  error?: string;
-}> {
-  const token = process.env.WHATSAPP_TOKEN?.trim();
-  const wabaId = process.env.WHATSAPP_WABA_ID?.trim();
-  if (!token || !wabaId) {
-    return { wabaConfigured: false, templates: [] };
-  }
-  try {
-    const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(wabaId)}/message_templates?fields=name,status,language,category&limit=100`;
-    const r = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      return {
-        wabaConfigured: true,
-        templates: [],
-        error: j.error?.message ?? `HTTP ${r.status}`,
-      };
-    }
-    const items: MetaTemplateItem[] = Array.isArray(j.data)
-      ? j.data.map((x: any) => ({
-          name: String(x.name ?? ""),
-          status: String(x.status ?? "UNKNOWN"),
-          language: String(x.language ?? ""),
-          category: String(x.category ?? ""),
-        }))
-      : [];
-    return { wabaConfigured: true, templates: items };
-  } catch (e) {
-    return { wabaConfigured: true, templates: [], error: String(e) };
-  }
-}
-
-export function whatsappConfigSummary() {
-  return {
-    configured: whatsappConfigured(),
-    lang: defaultWaLang(),
-    fallbackEnabled: process.env.WHATSAPP_ALLOW_TEXT_FALLBACK !== "false",
-    wabaConfigured: Boolean(process.env.WHATSAPP_WABA_ID?.trim()),
-    cronConfigured: Boolean(process.env.CRON_SECRET?.trim()),
-    slots: WHATSAPP_TEMPLATE_SLOTS.map((slot) => ({
-      ...slot,
-      activeName: resolveTemplateName(slot.key),
-      overridden: Boolean(process.env[slot.envVar]?.trim()),
-    })),
-  };
 }
