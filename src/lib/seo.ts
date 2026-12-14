@@ -129,6 +129,7 @@ export const physicianLd = {
   ],
   sameAs: [
     site.instagram,
+    site.connect.linkedinHref,
     "https://www.justdial.com",
     "https://www.practo.com",
   ],
@@ -270,7 +271,7 @@ export const localBusinessLd = {
   geo: { "@type": "GeoCoordinates", latitude: "28.3929", longitude: "77.3085" },
   hasMap: site.hospital.maps,
   areaServed: ["Gurgaon", "South Delhi", "Delhi NCR", "Faridabad"],
-  sameAs: [site.instagram],
+  sameAs: [site.instagram, site.connect.linkedinHref],
 };
 
 // ─── Breadcrumbs ──────────────────────────────────────────────────────────────

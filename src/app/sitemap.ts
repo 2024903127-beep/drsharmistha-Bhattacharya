@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // ── Tier 2: discovery, locations & guides ─────────────────────
     e("/locations", 0.85, "monthly"),
     e("/blog", 0.85, "weekly"),
+    e("/connect", 0.75, "monthly"),
     e("/contact", 0.75, "monthly"),
 
     // ── Service detail pages (high-value clinical Q&A pages) ──────

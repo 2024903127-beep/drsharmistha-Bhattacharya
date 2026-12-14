@@ -14,7 +14,18 @@ export const site = {
   whatsapp:
     "https://wa.me/919667207009?text=Hello%20Dr.%20Sharmistha%20Bhattacharyya%20Clinic%2C%20I%20would%20like%20to%20inquire%20about%20a%20consultation",
   email: "consultations@drsharmisthabhattacharyya.com",
-  instagram: "https://www.instagram.com/drsharmisthabhattacharyya/",
+  instagram: "https://www.instagram.com/dsb_plastic_surgery?hvrq=MW8ydXhrMzhqZHZrZQ%3D%3D&utm_source=qr",
+  connect: {
+    whatsappNumber: "+91 78387 56141",
+    whatsappHref:
+      "https://wa.me/917838756141?text=Hello%20Dr.%20Sharmistha%20Bhattacharyya%27s%20Clinic%2C%20I%20scanned%20your%20card%20and%20would%20like%20to%20connect%20regarding%20a%20consultation.",
+    instagramHref:
+      "https://www.instagram.com/dsb_plastic_surgery?hvrq=MW8ydXhrMzhqZHZrZQ%3D%3D&utm_source=qr",
+    instagramHandle: "@dsb_plastic_surgery",
+    linkedinHref: "https://www.linkedin.com/in/dr-sharmistha07",
+    linkedinHandle: "in/dr-sharmistha07",
+    directEmail: "dr.sharmisthab01@gmail.com",
+  },
   hospital: {
     name: "Accord Super Speciality Hospital",
     dept: "Department of Plastic, Aesthetic and Reconstructive Surgery",

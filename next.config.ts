@@ -78,6 +78,8 @@ const config: NextConfig = {
       { source: "/about", destination: "/about-dr-sharmistha", permanent: true },
       { source: "/book", destination: "/book-consultation", permanent: true },
       { source: "/consultation", destination: "/book-consultation", permanent: true },
+      { source: "/links", destination: "/connect", permanent: true },
+      { source: "/card", destination: "/connect", permanent: true },
       { source: "/rhinoplasty", destination: "/services/rhinoplasty", permanent: true },
       { source: "/gynecomastia", destination: "/services/gynecomastia", permanent: true },
       { source: "/liposuction", destination: "/services/liposuction", permanent: true },
