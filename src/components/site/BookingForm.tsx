@@ -190,7 +190,7 @@ export function BookingForm({
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             <label className="block text-sm font-medium">Full name<input className={field} value={f.name} onChange={set("name")} autoComplete="name" required /></label>
-            <label className="block text-sm font-medium">Mobile number<input className={field} value={f.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" required /></label>
+            <label className="block text-sm font-medium">Mobile / WhatsApp number<input className={field} placeholder="+91 98765 43210 or +1 779 597 0565" value={f.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" required /></label>
             <label className="block text-sm font-medium">Email (for your confirmation)<input className={field} type="email" value={f.email} onChange={set("email")} autoComplete="email" /></label>
             <label className="block text-sm font-medium">Procedure of interest
               <select className={field} value={f.service} onChange={set("service")} required>

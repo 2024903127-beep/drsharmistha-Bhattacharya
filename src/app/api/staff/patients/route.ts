@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { apiSession } from "@/lib/session";
 import { db, dbConfigured } from "@/lib/db";
-import { normalizePhone } from "@/lib/phone";
+import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { audit } from "@/lib/audit";
 
 // GET /api/staff/patients?q=... -> search patients
@@ -24,8 +24,18 @@ export async function GET(req: Request) {
     .limit(25);
 
   if (q) {
-    // Search across name, phone, or patient_no
-    query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,patient_no.ilike.%${q}%`);
+    // Strip PostgREST filter punctuation so search stays safe, and match spaced phone inputs against stored E.164
+    const safeQ = q.replace(/[(),]/g, " ").trim();
+    const compactQ = safeQ.replace(/[\s.-]/g, "");
+    const filters = [
+      `full_name.ilike.%${safeQ}%`,
+      `phone.ilike.%${safeQ}%`,
+      `patient_no.ilike.%${safeQ}%`,
+    ];
+    if (compactQ.length >= 4 && compactQ !== safeQ) {
+      filters.push(`phone.ilike.%${compactQ}%`);
+    }
+    query = query.or(filters.join(","));
   }
 
   const { data, error } = await query;
@@ -69,10 +79,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Patient name and phone number are required." }, { status: 400 });
   }
 
-  const phone = normalizePhone(rawPhone);
-  if (!phone || phone.length < 10) {
-    return NextResponse.json({ ok: false, error: "Please enter a valid 10-digit phone number." }, { status: 400 });
+  if (!isValidPhone(rawPhone)) {
+    return NextResponse.json(
+      { ok: false, error: "Please enter a valid phone number (include country code for outside India, e.g. +1 779 597 0565)." },
+      { status: 400 },
+    );
   }
+  const phone = normalizePhone(rawPhone);
 
   if (!dbConfigured()) {
     return NextResponse.json({

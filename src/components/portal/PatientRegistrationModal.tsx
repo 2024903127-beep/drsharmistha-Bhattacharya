@@ -156,12 +156,17 @@ export function PatientRegistrationModal({
                   </label>
                   <input
                     id="reg-phone"
+                    type="tel"
+                    inputMode="tel"
                     className="p-input font-mono"
-                    placeholder="+91 98765 43210"
+                    placeholder="+91 98765 43210 or +1 779 597 0565"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
                   />
+                  <p className="mt-1 text-[11px] text-p-muted">
+                    Add country code for international WhatsApp (spaces/dashes OK).
+                  </p>
                 </div>
               </div>
 

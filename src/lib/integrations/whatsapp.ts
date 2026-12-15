@@ -1,4 +1,4 @@
-import { normalizePhone, waDigits } from "../phone";
+import { waDigits } from "../phone";
 
 export type Sent = {
   ok: boolean;
@@ -140,8 +140,8 @@ type RawSendResult = Sent & { code?: number };
 // ─── Low-level sender ────────────────────────────────────────────────────────
 async function _send(to: string, payload: object): Promise<RawSendResult> {
   if (!whatsappConfigured()) return { ok: false, skipped: true, error: "WhatsApp is not configured" };
-  const digits = waDigits(normalizePhone(to));
-  if (!digits || digits.length < 10) return { ok: false, error: "Invalid phone number" };
+  const digits = waDigits(to);
+  if (!digits || digits.length < 8 || digits.length > 15) return { ok: false, error: "Invalid phone number" };
   const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },

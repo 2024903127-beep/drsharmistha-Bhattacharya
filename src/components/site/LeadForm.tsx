@@ -16,7 +16,7 @@ export function LeadForm() {
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <label className="block text-sm font-medium">Name<input className={field} value={f.name} onChange={set("name")} autoComplete="name" required /></label>
-      <label className="block text-sm font-medium">Mobile number<input className={field} value={f.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" required /></label>
+      <label className="block text-sm font-medium">Mobile / WhatsApp number<input className={field} placeholder="+91 98765 43210 or +1 779 597 0565" value={f.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" required /></label>
       <label className="block text-sm font-medium">Email (optional)<input className={field} type="email" value={f.email} onChange={set("email")} autoComplete="email" /></label>
       <label className="block text-sm font-medium">How can we help?<textarea className={`${field} py-3`} rows={4} value={f.message} onChange={set("message")} maxLength={1000} /></label>
       <input type="text" value={f.website_hp} onChange={set("website_hp")} tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />

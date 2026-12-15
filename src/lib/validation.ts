@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { E164_RE, isValidPhone, normalizePhone } from "./phone";
 
-export const phoneRe = /^(?:(?:\+?91|0)?[6-9]\d{9}|\+\d{8,15})$/;
-const phone = z.string().trim().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(phoneRe, "Enter a valid phone number"));
+export const phoneRe = E164_RE;
+const phone = z
+  .string()
+  .trim()
+  .refine(isValidPhone, "Enter a valid number (include country code outside India, e.g. +1 779 597 0565)")
+  .transform(normalizePhone);
 const email = z.union([z.literal(""), z.email("Enter a valid email")]).optional();
 
 export const bookingSchema = z.object({
