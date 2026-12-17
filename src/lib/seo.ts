@@ -356,11 +356,12 @@ export const servicesCatalogLd = (items: { name: string; short: string; slug: st
 });
 
 // ─── Article / Blog ───────────────────────────────────────────────────────────
-export const articleLd = (o: { title: string; description: string; slug: string; publishedTime?: string }) => ({
+export const articleLd = (o: { title: string; description: string; slug: string; keywords?: string[]; publishedTime?: string }) => ({
   "@context": "https://schema.org",
   "@type": "MedicalWebPage",
   headline: o.title,
   description: o.description,
+  ...(o.keywords?.length ? { keywords: o.keywords.join(", ") } : {}),
   url: `${site.url}/blog/${o.slug}`,
   inLanguage: "en-IN",
   author: { "@id": `${site.url}/#physician` },

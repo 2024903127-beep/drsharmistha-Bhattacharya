@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
-import { Menu, X, Phone, Calendar, User } from "lucide-react";
+import { Menu, X, Phone, Calendar, User, BookOpen } from "lucide-react";
 import { site } from "@/lib/site";
 
 const nav = [
@@ -82,8 +82,8 @@ export function Header() {
             </div>
           </Link>
 
-          {/* Desktop nav — no book button, just links + phone */}
-          <nav aria-label="Main" className="hidden items-center gap-6 text-sm font-medium lg:flex">
+          {/* Desktop nav */}
+          <nav aria-label="Main" className="hidden items-center gap-5 xl:gap-6 text-sm font-medium lg:flex">
             {nav.filter(n => n.href !== "/").map((n) => (
               <Link
                 key={n.href}
@@ -95,11 +95,23 @@ export function Header() {
             ))}
           </nav>
 
-          {/* Right: phone (xl+) + hamburger */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Right: Articles / Blogs button + phone + hamburger */}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            <Link
+              href="/blog"
+              className={`hidden lg:inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap ${
+                scrolled
+                  ? "border-gold/50 bg-gold/15 text-gold hover:bg-gold hover:text-forest-deep"
+                  : "border-forest/25 bg-sage/50 text-forest hover:bg-forest hover:text-ivory"
+              }`}
+            >
+              <BookOpen size={14} aria-hidden />
+              <span>Blogs</span>
+            </Link>
             <a
               href={site.phoneHref}
-              className={`hidden min-h-11 items-center gap-2 px-3 text-sm font-medium xl:flex transition-colors ${scrolled ? "text-gold/80 hover:text-gold" : "text-forest hover:text-gold-deep"}`}
+              className={`hidden min-h-11 items-center gap-2 px-2.5 text-sm font-medium lg:flex transition-colors ${scrolled ? "text-gold/80 hover:text-gold" : "text-forest hover:text-gold-deep"}`}
+              aria-label={`Call ${site.phone}`}
             >
               <Phone size={15} aria-hidden />
               <span className="hidden 2xl:inline">{site.phone}</span>

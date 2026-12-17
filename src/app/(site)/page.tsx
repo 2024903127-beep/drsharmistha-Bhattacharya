@@ -638,7 +638,7 @@ export default function Home() {
               </p>
             </div>
             <Link href="/blog" className="btn btn-line self-start shrink-0">
-              All patient guides →
+              All {articles.length} blogs &amp; guides →
             </Link>
           </div>
 
@@ -646,10 +646,10 @@ export default function Home() {
             {articles
               .filter((a) =>
                 [
-                  "mommy-makeover-gurgaon-golf-course-road",
-                  "tummy-tuck-south-delhi",
-                  "blepharoplasty-gurgaon-golf-course-road",
-                  "facial-contouring-surgical-non-surgical-gurgaon-south-delhi-faridabad",
+                  "gynecomastia-treatment-gurgaon",
+                  "rhinoplasty-surgery-gurgaon",
+                  "facelift-surgery-gurgaon",
+                  "how-to-choose-a-plastic-surgeon-gurgaon",
                 ].includes(a.slug)
               )
               .map((a) => (

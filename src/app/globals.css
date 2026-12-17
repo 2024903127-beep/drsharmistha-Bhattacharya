@@ -285,6 +285,16 @@
 .prose-clinic table { width: 100%; border-collapse: collapse; font-size: .95rem; margin: 0 0 1.2em; min-width: 28rem; }
 .prose-clinic th, .prose-clinic td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid #d9d4c6; }
 .prose-clinic th { background: var(--color-sage); color: var(--color-forest); }
+.prose-clinic blockquote {
+  margin: 1.5em 0;
+  padding: 1rem 1.25rem;
+  background: rgba(221, 232, 223, 0.42);
+  border-left: 3px solid var(--color-gold);
+  border-radius: 0 8px 8px 0;
+  color: var(--color-ink);
+}
+.prose-clinic blockquote p { margin: 0 0 .55em; }
+.prose-clinic blockquote p:last-child { margin-bottom: 0; }
 
 /* 3D tilt (hero portrait). Disabled by reduced motion and touch. */
 .tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }

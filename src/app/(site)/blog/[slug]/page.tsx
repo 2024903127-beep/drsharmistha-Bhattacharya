@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buildMeta, breadcrumbLd, articleLd } from "@/lib/seo";
-import { articles, getArticle, relatedService } from "@/lib/content";
+import { buildMeta, breadcrumbLd, articleLd, faqLd } from "@/lib/seo";
+import { articles, getArticle, relatedService, siblingArticles } from "@/lib/content";
 import { locations } from "@/lib/locations";
 import { site } from "@/lib/site";
 import { Prose } from "@/components/site/Prose";
@@ -31,24 +31,28 @@ export default async function ArticlePage({ params }: P) {
   const a = getArticle((await params).slug);
   if (!a) notFound();
   const rel = relatedService(a);
+  const siblings = siblingArticles(a, 3);
   const path = `/blog/${a.slug}`;
+  const schemas: object[] = [
+    breadcrumbLd([
+      { name: "Home", path: "/" },
+      { name: "Blogs & Patient Guides", path: "/blog" },
+      { name: a.title, path },
+    ]),
+    articleLd({
+      title: a.title,
+      description: a.metaDescription,
+      slug: a.slug,
+      keywords: a.keywords,
+    }),
+  ];
+  if (a.faqs && a.faqs.length > 0) {
+    schemas.push(faqLd(a.faqs));
+  }
 
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbLd([
-            { name: "Home", path: "/" },
-            { name: "Patient guides", path: "/blog" },
-            { name: a.title, path },
-          ]),
-          articleLd({
-            title: a.title,
-            description: a.metaDescription,
-            slug: a.slug,
-          }),
-        ]}
-      />
+      <JsonLd data={schemas} />
 
       <section className="relative overflow-hidden bg-forest-deep text-ivory">
         <div className="gold-line w-full" />
@@ -100,7 +104,7 @@ export default async function ArticlePage({ params }: P) {
         )}
 
         {/* Related Procedure Guide CTA Box */}
-        {rel && (
+        {rel ? (
           <section className="mt-12 rounded-sm border border-gold/40 bg-forest-deep p-6 md:p-7 text-ivory">
             <p className="lux-label text-gold mb-2">Detailed Procedure Q&amp;A</p>
             <h2 className="font-display text-2xl md:text-3xl text-ivory">
@@ -119,6 +123,49 @@ export default async function ArticlePage({ params }: P) {
               >
                 Book 1:1 consultation
               </Link>
+            </div>
+          </section>
+        ) : (
+          <section className="mt-12 rounded-sm border border-gold/40 bg-forest-deep p-6 md:p-7 text-ivory">
+            <p className="lux-label text-gold mb-2">1:1 Private Evaluation</p>
+            <h2 className="font-display text-2xl md:text-3xl text-ivory">
+              Have questions about your own surgery plan?
+            </h2>
+            <p className="mt-2.5 text-sm md:text-base text-ivory/75 leading-relaxed">
+              Book an up to 45-minute online video consultation directly with Dr. Sharmistha Bhattacharyya (MCh Plastic Surgery, AIIMS New Delhi) for a tailor-made assessment.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href="/book-consultation" className="btn btn-gold text-sm">
+                Book 1:1 consultation
+              </Link>
+              <Link href="/services" className="btn btn-line-light text-sm">
+                Explore procedures
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {/* Further Reading Across Related Guides */}
+        {siblings.length > 0 && (
+          <section className="mt-10 border-t border-forest/15 pt-8">
+            <p className="text-xs font-semibold uppercase tracking-widest text-gold-deep mb-4">
+              Further Clinical Reading
+            </p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {siblings.map((sib) => (
+                <Link
+                  key={sib.slug}
+                  href={`/blog/${sib.slug}`}
+                  className="rounded-sm border border-forest/15 bg-white p-4 hover:border-gold transition-colors"
+                >
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-gold-deep">
+                    {sib.category} · {sib.readTime}
+                  </span>
+                  <span className="mt-1.5 block font-display text-base leading-snug text-forest">
+                    {sib.title}
+                  </span>
+                </Link>
+              ))}
             </div>
           </section>
         )}

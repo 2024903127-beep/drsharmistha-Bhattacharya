@@ -45,6 +45,7 @@ export type Service = {
 export type Article = {
   title: string;
   slug: string;
+  group?: "blogs" | "regional" | "international";
   category: string;
   tag: string;
   readTime: string;
@@ -52,6 +53,7 @@ export type Article = {
   metaDescription: string;
   keywords: string[];
   excerpt: string;
+  faqs?: { q: string; a: string }[];
   body?: string;
 };
 
@@ -72,6 +74,18 @@ export const slugify = (s: string) =>
     .replace(/(^-|-$)/g, "");
 
 const ARTICLE_SERVICE_MAP: [string, string[]][] = [
+  ["gynecomastia-treatment", ["gynecomastia"]],
+  ["breast-lift-surgery", ["breast-lift", "breast-implant", "breast-reduction"]],
+  ["brow-lift-surgery", ["facelift", "blepharoplasty", "anti-wrinkle-injection"]],
+  ["lower-body-lift", ["tummy-tuck", "mommy-makeover", "liposuction"]],
+  ["rhinoplasty-surgery", ["rhinoplasty"]],
+  ["facelift-surgery", ["facelift", "chin-lift", "blepharoplasty"]],
+  ["surgical-vs-non-surgical-facial-aesthetics", ["anti-wrinkle-injection", "thread-lift", "facelift", "vampire-facelift"]],
+  ["cosmetic-vs-plastic-vs-reconstructive", ["rhinoplasty", "breast-reduction", "tummy-tuck"]],
+  ["how-to-choose-a-plastic-surgeon", ["rhinoplasty", "gynecomastia", "liposuction"]],
+  ["international-patients-compression-garments", ["liposuction", "tummy-tuck", "gynecomastia"]],
+  ["international-patients-lymphatic-massage", ["liposuction", "tummy-tuck", "mommy-makeover"]],
+  ["international-patients-scars", ["tummy-tuck", "breast-lift", "rhinoplasty"]],
   ["mommy-makeover", ["mommy-makeover", "tummy-tuck", "breast-lift", "liposuction"]],
   ["tummy-tuck", ["tummy-tuck", "liposuction", "mommy-makeover"]],
   ["breast-augmentation", ["breast-implant"]],
@@ -92,6 +106,13 @@ export function relatedArticles(s: Service): Article[] {
     const hit = ARTICLE_SERVICE_MAP.find(([k]) => a.slug.startsWith(k));
     return hit ? hit[1].includes(s.slug) : false;
   });
+}
+
+export function siblingArticles(a: Article, limit = 3): Article[] {
+  const sameGroup = articles.filter((x) => x.slug !== a.slug && (x.group ?? "regional") === (a.group ?? "regional"));
+  const sameCat = sameGroup.filter((x) => x.category === a.category);
+  const rest = sameGroup.filter((x) => x.category !== a.category);
+  return [...sameCat, ...rest].slice(0, limit);
 }
 
 // Single source for page titles and descriptions (used by pages and by the SEO checker in the staff portal).

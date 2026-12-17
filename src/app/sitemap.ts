@@ -39,8 +39,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // ── Location hub pages (Gurgaon Golf Course Road, South Delhi, Faridabad)
     ...locations.map((l, idx) => e(`/locations/${l.slug}`, idx < 2 ? 0.88 : 0.8, "monthly")),
 
-    // ── Unlocked long-form patient guides (Gurgaon / South Delhi / NCR)
-    ...articles.map((a) => e(`/blog/${a.slug}`, 0.8, "monthly")),
+    // ── Clinical blogs, regional & international patient guides ───
+    ...articles.map((a) => {
+      const imgs = [...(a.body?.matchAll(/\/assets\/blog\/[^\s)]+\.webp/g) ?? [])].map((m) => `${site.url}${m[0]}`);
+      const prio = a.group === "blogs" ? 0.86 : 0.8;
+      return e(`/blog/${a.slug}`, prio, "monthly", now, imgs.length ? imgs : undefined);
+    }),
 
     // ── Service × Location long-tail pages ────────────────────────
     ...flagship.flatMap((s) =>

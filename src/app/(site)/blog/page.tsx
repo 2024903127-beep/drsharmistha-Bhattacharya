@@ -1,14 +1,22 @@
-import Link from "next/link";
 import { buildMeta, breadcrumbLd } from "@/lib/seo";
 import { articles } from "@/lib/content";
 import { JsonLd } from "@/components/site/JsonLd";
 import { CtaBand } from "@/components/site/CtaBand";
+import { BlogDirectory } from "@/components/site/BlogDirectory";
 
 export const metadata = buildMeta({
-  title: "Patient Guides Across Delhi NCR | Dr. Sharmistha",
+  title: "Plastic Surgery Blogs & Patient Guides | Dr. Sharmistha",
   description:
-    "Clinical guides by AIIMS-trained surgeon Dr. Sharmistha Bhattacharyya covering rhinoplasty, mommy makeover, tummy tuck, breast surgery, blepharoplasty & facial contouring for Gurgaon, South Delhi & Faridabad.",
+    "Clinical blogs and international recovery guides by Dr. Sharmistha Bhattacharyya (MCh AIIMS New Delhi): gynecomastia, breast lift, brow lift, lower body lift, rhinoplasty, facelift, and travel safety.",
   path: "/blog",
+  keywords: [
+    "plastic surgery blog Gurgaon",
+    "gynecomastia treatment Delhi NCR",
+    "rhinoplasty guide Gurgaon",
+    "facelift South Delhi",
+    "international patients plastic surgery India",
+    "Dr Sharmistha Bhattacharyya articles",
+  ],
 });
 
 export default function Blog() {
@@ -17,52 +25,25 @@ export default function Blog() {
       <JsonLd
         data={breadcrumbLd([
           { name: "Home", path: "/" },
-          { name: "Patient guides", path: "/blog" },
+          { name: "Blogs & Patient Guides", path: "/blog" },
         ])}
       />
       <section className="relative overflow-hidden bg-forest-deep text-ivory">
         <div className="gold-line w-full" />
         <div className="wrap py-14 md:py-20">
-          <p className="lux-label text-gold/80">Doctor-Authored Clinical Reading</p>
+          <p className="lux-label text-gold/80">Doctor-Authored Library · {articles.length} Articles</p>
           <h1 className="h-display mt-3 text-4xl text-ivory md:text-6xl">
-            Patient guides across Delhi NCR
+            Clinical blogs &amp; patient guides
           </h1>
           <p className="mt-5 max-w-2xl text-base md:text-lg text-ivory/75 leading-relaxed">
-            Calm, transparent answers written personally by Dr.&nbsp;Sharmistha Bhattacharyya (MCh, AIIMS New Delhi) for patients visiting from Gurgaon (Golf Course Road), South Delhi, and Faridabad.
+            Evidence-based clinical writing reviewed by Dr.&nbsp;Sharmistha Bhattacharyya (MCh, AIIMS New Delhi) for patients across Gurgaon, South Delhi, Faridabad, and international visitors travelling to Delhi NCR.
           </p>
         </div>
         <div className="gold-line w-full" />
       </section>
 
       <section className="wrap py-14 md:py-20">
-        <ul className="grid gap-8 md:grid-cols-2">
-          {articles.map((a, idx) => (
-            <li
-              key={a.slug}
-              className="glass-card-light flex flex-col justify-between border border-forest/15 bg-white/80 p-6 md:p-7 rounded-sm"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs text-gold-deep font-semibold uppercase tracking-wider">
-                  <span>0{idx + 1} · {a.category}</span>
-                  <span className="text-stone/70">{a.readTime}</span>
-                </div>
-                <Link
-                  href={`/blog/${a.slug}`}
-                  className="mt-3 block font-display text-2xl leading-snug text-forest hover:text-gold-deep transition-colors"
-                >
-                  {a.title}
-                </Link>
-                <p className="mt-3 text-sm md:text-base text-stone leading-relaxed">{a.excerpt}</p>
-              </div>
-              <Link
-                href={`/blog/${a.slug}`}
-                className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-forest hover:text-gold-deep transition-colors"
-              >
-                Read complete clinical guide →
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <BlogDirectory articles={articles} />
       </section>
       <CtaBand />
     </>
