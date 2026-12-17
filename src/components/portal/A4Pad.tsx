@@ -4,10 +4,27 @@ import { Pen, Eraser, Undo2, Redo2, Trash2, Hand, FileDown, Save, ShieldCheck, T
 
 // A4 at 96 dpi in logical units; the canvas backing store is 2x for sharp handwriting.
 const W = 794, H = 1123, S = 2;
+const MIN_PT_DIST_SQ = 0.42; // (~0.65 logical px) filters 240Hz micro-jitter without losing sharp corners
+const PALM_COOLDOWN_MS = 1800; // brief automatic palm suppression after Apple Pencil activity
+
 type Pt = { x: number; y: number; p: number };
 type Stroke = { tool: "pen" | "eraser"; color: string; size: number; pts: Pt[] };
 type Tool = "pen" | "eraser" | "hand";
 const colors = [["#111827", "Black"], ["#1d4ed8", "Blue"], ["#b91c1c", "Red"]];
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function serializeDraft(list: Stroke[]): string {
+  return JSON.stringify(
+    list.map((s) => ({
+      tool: s.tool,
+      color: s.color,
+      size: s.size,
+      pts: s.pts.map((pt) => ({ x: r1(pt.x), y: r1(pt.y), p: r2(pt.p) })),
+    })),
+  );
+}
 
 /**
  * Midpoint Quadratic Bézier Curve Renderer
@@ -21,11 +38,7 @@ function drawStroke(g: CanvasRenderingContext2D, s: Stroke) {
   g.setTransform(S, 0, 0, S, 0, 0);
   g.lineCap = "round";
   g.lineJoin = "round";
-  if (s.tool === "eraser") {
-    g.globalCompositeOperation = "destination-out";
-  } else {
-    g.globalCompositeOperation = "source-over";
-  }
+  g.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
   g.strokeStyle = g.fillStyle = s.color;
 
   if (pts.length === 1) {
@@ -74,15 +87,21 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   const ink = useRef<HTMLCanvasElement>(null);
   const inkCtx = useRef<CanvasRenderingContext2D | null>(null);
 
-  // Drawing state refs (decoupled from React render cycle for zero latency)
+  // Drawing state refs (kept completely off the React render loop during active writing)
   const strokes = useRef<Stroke[]>([]);
   const redo = useRef<Stroke[]>([]);
   const cur = useRef<Stroke | null>(null);
   const lastDrawnIdx = useRef(0);
+  const cachedRect = useRef<DOMRect | null>(null);
 
-  // Active pointer tracking
+  // Active pointer & palm-isolation tracking
   const activePointerId = useRef<number | null>(null);
   const activePointerType = useRef<string | null>(null);
+  const lastPenAt = useRef<number>(0);
+
+  // Deferred UI sync & draft persistence timers (never block pointerup -> next pointerdown)
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Stylus-first palm rejection state
   const [stylusOnly, setStylusOnly] = useState(false);
@@ -108,7 +127,61 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   const [busy, setBusy] = useState(false);
 
   const key = `pad-draft-${id}`;
-  const sync = useCallback(() => setN({ u: strokes.current.length, r: redo.current.length }), []);
+
+  const syncNow = useCallback(() => {
+    if (syncTimer.current) {
+      clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+    }
+    setN({ u: strokes.current.length, r: redo.current.length });
+  }, []);
+
+  const scheduleSync = useCallback(() => {
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      syncTimer.current = null;
+      setN({ u: strokes.current.length, r: redo.current.length });
+    }, 220);
+  }, []);
+
+  const flushDraftNow = useCallback(() => {
+    if (draftTimer.current) {
+      clearTimeout(draftTimer.current);
+      draftTimer.current = null;
+    }
+    try {
+      if (strokes.current.length === 0) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, serializeDraft(strokes.current));
+      }
+    } catch {
+      /* ignore Safari storage quota limits */
+    }
+  }, [key]);
+
+  const scheduleDraftSave = useCallback(() => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(() => {
+      draftTimer.current = null;
+      try {
+        localStorage.setItem(key, serializeDraft(strokes.current));
+      } catch {
+        /* ignore quota errors */
+      }
+    }, 1100);
+  }, [key]);
+
+  const cancelPendingBackgroundWork = useCallback(() => {
+    if (draftTimer.current) {
+      clearTimeout(draftTimer.current);
+      draftTimer.current = null;
+    }
+    if (syncTimer.current) {
+      clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+    }
+  }, []);
 
   const getInkCtx = useCallback(() => {
     if (!inkCtx.current && ink.current) {
@@ -179,21 +252,31 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     drawBase();
   }, [drawBase]);
 
-  // Re-sync ink & base buffers safely after tab wake or browser navigation restore
+  // Re-sync ink & base buffers safely after tab wake; flush draft on hide/close
   useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === "visible") {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flushDraftNow();
+      } else if (document.visibilityState === "visible") {
         drawBase();
         redraw();
       }
     };
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("pageshow", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("pageshow", refresh);
+    const onPageShow = () => {
+      drawBase();
+      redraw();
     };
-  }, [drawBase, redraw]);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flushDraftNow);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      flushDraftNow();
+      cancelPendingBackgroundWork();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flushDraftNow);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [cancelPendingBackgroundWork, drawBase, flushDraftNow, redraw]);
 
   useEffect(() => {
     try {
@@ -201,12 +284,12 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
       if (d) {
         strokes.current = JSON.parse(d);
         redraw();
-        sync();
+        syncNow();
       }
     } catch {
       /* ignore corrupt draft */
     }
-  }, [key, redraw, sync]);
+  }, [key, redraw, syncNow]);
 
   // Coordinate mapping from screen pixels to logical 794x1123 A4 units
   const at = useCallback((e: { clientX: number; clientY: number; pointerType?: string; pressure?: number }, r: DOMRect): Pt => {
@@ -230,11 +313,7 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     g.setTransform(S, 0, 0, S, 0, 0);
     g.lineCap = "round";
     g.lineJoin = "round";
-    if (s.tool === "eraser") {
-      g.globalCompositeOperation = "destination-out";
-    } else {
-      g.globalCompositeOperation = "source-over";
-    }
+    g.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
     g.strokeStyle = g.fillStyle = s.color;
 
     const start = Math.max(1, lastDrawnIdx.current);
@@ -268,153 +347,53 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   }, []);
 
   /**
-   * NATIVE POINTER EVENT LISTENERS
-   * Configured with { passive: false } and touch-action: none for sub-frame response.
+   * NATIVE POINTER & TOUCH LISTENERS
+   * Zero main-thread blocking between stroke-up and stroke-down on iPadOS Apple Pencil.
    */
   useEffect(() => {
     const canvas = ink.current;
     if (!canvas) return;
 
-    const onPointerDown = (e: PointerEvent) => {
-      // 1. Hand tool allows touch panning and zooming without drawing
-      if (toolRef.current === "hand") return;
+    const invalidateRect = () => {
+      cachedRect.current = null;
+    };
 
-      // 2. Stylus detection & Smart Preemption
-      if (e.pointerType === "pen") {
-        // If palm or finger touched slightly before stylus tip hit the screen,
-        // pen preempts the accidental touch stroke immediately!
-        if (activePointerId.current !== null && activePointerType.current === "touch") {
-          try {
-            canvas.releasePointerCapture(activePointerId.current);
-          } catch {}
-          activePointerId.current = null;
-          activePointerType.current = null;
-          cur.current = null;
-          redraw();
-        }
-      } else if (stylusOnlyRef.current && e.pointerType === "touch") {
-        // Strict palm protection mode: doctor locked out touch drawing so hand can rest freely
-        return;
+    const getRect = () => {
+      if (!cachedRect.current) {
+        cachedRect.current = canvas.getBoundingClientRect();
       }
+      return cachedRect.current;
+    };
 
-      // 3. Single active pointer isolation:
-      // While one pointer is active (pen or finger), reject any secondary fingers or palm touch
-      if (activePointerId.current !== null) {
-        return;
-      }
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      activePointerId.current = e.pointerId;
-      activePointerType.current = e.pointerType;
-
-      try {
-        canvas.setPointerCapture(e.pointerId);
-      } catch {}
-
-      const r = canvas.getBoundingClientRect();
-      const pt = at(e, r);
-
-      cur.current = {
-        tool: toolRef.current,
-        color: colorRef.current,
-        size: sizeRef.current,
-        pts: [pt],
-      };
-      lastDrawnIdx.current = 0;
-
-      const g = getInkCtx();
-      if (g) {
-        // Immediate visual feedback dot at touch point
+    const commitStrokeFast = (s: Stroke | null, g: CanvasRenderingContext2D | null) => {
+      if (!s || s.pts.length === 0) return;
+      if (g && s.pts.length === 2) {
+        const [p0, p1] = s.pts;
         g.save();
         g.setTransform(S, 0, 0, S, 0, 0);
         g.lineCap = "round";
         g.lineJoin = "round";
-        if (toolRef.current === "eraser") {
-          g.globalCompositeOperation = "destination-out";
-        } else {
-          g.globalCompositeOperation = "source-over";
-        }
-        g.fillStyle = colorRef.current;
-        const dotR = (toolRef.current === "eraser" ? sizeRef.current * 5 : sizeRef.current * (0.7 + pt.p * 0.6)) / 2;
+        g.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
+        g.strokeStyle = s.color;
+        g.lineWidth = s.tool === "eraser" ? s.size * 5 : s.size * (0.7 + ((p0.p + p1.p) / 2) * 0.6);
         g.beginPath();
-        g.arc(pt.x, pt.y, Math.max(0.5, dotR), 0, Math.PI * 2);
-        g.fill();
+        g.moveTo(p0.x, p0.y);
+        g.lineTo(p1.x, p1.y);
+        g.stroke();
         g.restore();
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (activePointerId.current === null || e.pointerId !== activePointerId.current) {
-        return;
-      }
-
-      const s = cur.current;
-      if (!s) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      const r = canvas.getBoundingClientRect();
-      if (!r) return;
-
-      // Hardware coalesced events extract 120Hz/240Hz sampling between frames
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      for (let i = 0; i < evs.length; i++) {
-        s.pts.push(at(evs[i], r));
-      }
-
-      const g = getInkCtx();
-      if (g) {
+      } else if (g && s.pts.length >= 3) {
         drawLiveSegments(g, s);
-      }
-    };
-
-    const finishStroke = (e: PointerEvent, isCancel: boolean) => {
-      if (activePointerId.current === null || e.pointerId !== activePointerId.current) {
-        return;
-      }
-
-      try {
-        if (canvas.hasPointerCapture(e.pointerId)) {
-          canvas.releasePointerCapture(e.pointerId);
-        }
-      } catch {}
-
-      activePointerId.current = null;
-      activePointerType.current = null;
-
-      const s = cur.current;
-      cur.current = null;
-      lastDrawnIdx.current = 0;
-
-      if (!s || s.pts.length === 0) return;
-
-      // On Android pointercancel, commit the stroke if user drew legitimate marks
-      if (isCancel && s.pts.length < 2) {
-        redraw();
-        return;
-      }
-
-      const g = getInkCtx();
-      if (g && s.pts.length >= 2) {
-        // Draw the final closing segment to the last coordinate
         const pts = s.pts;
         const last = pts[pts.length - 1];
         const lastPrev = pts[pts.length - 2];
-        const prevMidX = (lastPrev.x + pts[Math.max(0, pts.length - 3)].x) / 2;
-        const prevMidY = (lastPrev.y + pts[Math.max(0, pts.length - 3)].y) / 2;
+        const prevMidX = (lastPrev.x + pts[pts.length - 3].x) / 2;
+        const prevMidY = (lastPrev.y + pts[pts.length - 3].y) / 2;
 
         g.save();
         g.setTransform(S, 0, 0, S, 0, 0);
         g.lineCap = "round";
         g.lineJoin = "round";
-        if (s.tool === "eraser") {
-          g.globalCompositeOperation = "destination-out";
-        } else {
-          g.globalCompositeOperation = "source-over";
-        }
+        g.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
         g.strokeStyle = s.color;
         g.lineWidth = s.tool === "eraser" ? s.size * 5 : s.size * (0.7 + last.p * 0.6);
         g.beginPath();
@@ -423,72 +402,241 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
         g.stroke();
         g.restore();
       }
-
       strokes.current.push(s);
       redo.current = [];
-      sync();
-      try {
-        localStorage.setItem(key, JSON.stringify(strokes.current));
-      } catch {}
+    };
+
+    // Tell iPadOS Safari immediately on touchstart/touchmove not to delay for tap/callout/Scribble gestures
+    const onTouchBlock = (e: TouchEvent) => {
+      if (toolRef.current !== "hand" && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (toolRef.current === "hand") return;
+
+      const isPen = e.pointerType === "pen";
+      const now = performance.now();
+
+      if (isPen) {
+        lastPenAt.current = now;
+        // If an earlier accidental touch or stale pen stroke never closed cleanly, isolate immediately
+        // without blocking on a full-canvas redraw().
+        if (activePointerId.current !== null) {
+          if (activePointerType.current === "pen" && cur.current) {
+            commitStrokeFast(cur.current, getInkCtx());
+          }
+          cur.current = null;
+          activePointerId.current = null;
+          activePointerType.current = null;
+          lastDrawnIdx.current = 0;
+        }
+      } else if (e.pointerType === "touch") {
+        // Explicit Stylus Lock OR automatic palm cooldown right while writing with Apple Pencil
+        if (stylusOnlyRef.current || now - lastPenAt.current < PALM_COOLDOWN_MS) {
+          return;
+        }
+        // Ignore broad resting palm touches (> 22 CSS px contact area) automatically
+        if ((e.width && e.width > 22) || (e.height && e.height > 22)) {
+          return;
+        }
+        if (activePointerId.current !== null) {
+          return;
+        }
+      } else if (activePointerId.current !== null) {
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+
+      // Defer background React state / localStorage writes while the doctor is actively mid-word
+      cancelPendingBackgroundWork();
+
+      activePointerId.current = e.pointerId;
+      activePointerType.current = e.pointerType;
+
+      // Refresh rect once on pointerdown instead of querying layout on every move event
+      const r = canvas.getBoundingClientRect();
+      cachedRect.current = r;
+      const pt = at(e, r);
+
+      cur.current = {
+        tool: toolRef.current === "eraser" ? "eraser" : "pen",
+        color: colorRef.current,
+        size: sizeRef.current,
+        pts: [pt],
+      };
+      lastDrawnIdx.current = 0;
+
+      const g = getInkCtx();
+      if (g) {
+        // Immediate sub-frame dot at touch/pencil impact
+        g.save();
+        g.setTransform(S, 0, 0, S, 0, 0);
+        g.lineCap = "round";
+        g.lineJoin = "round";
+        g.globalCompositeOperation = cur.current.tool === "eraser" ? "destination-out" : "source-over";
+        g.fillStyle = colorRef.current;
+        const dotR = (cur.current.tool === "eraser" ? sizeRef.current * 5 : sizeRef.current * (0.7 + pt.p * 0.6)) / 2;
+        g.beginPath();
+        g.arc(pt.x, pt.y, Math.max(0.5, dotR), 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    };
+
+    const appendCoalescedPoints = (e: PointerEvent, s: Stroke, r: DOMRect) => {
+      let evs: PointerEvent[] | null = null;
+      if (e.getCoalescedEvents) {
+        try {
+          const raw = e.getCoalescedEvents();
+          if (raw && raw.length > 0) evs = raw;
+        } catch {}
+      }
+      if (!evs) evs = [e];
+
+      for (let i = 0; i < evs.length; i++) {
+        const nextPt = at(evs[i], r);
+        const prevPt = s.pts[s.pts.length - 1];
+        const dx = nextPt.x - prevPt.x;
+        const dy = nextPt.y - prevPt.y;
+        if (dx * dx + dy * dy >= MIN_PT_DIST_SQ) {
+          s.pts.push(nextPt);
+        }
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "pen") {
+        lastPenAt.current = performance.now();
+      }
+      if (activePointerId.current === null || e.pointerId !== activePointerId.current) {
+        return;
+      }
+
+      const s = cur.current;
+      if (!s) return;
+
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+
+      const r = getRect();
+      if (!r || r.width === 0) return;
+
+      appendCoalescedPoints(e, s, r);
+
+      const g = getInkCtx();
+      if (g) {
+        drawLiveSegments(g, s);
+      }
+    };
+
+    const finishStroke = (e: PointerEvent, isCancel: boolean) => {
+      if (e.pointerType === "pen") {
+        lastPenAt.current = performance.now();
+      }
+      if (activePointerId.current === null || e.pointerId !== activePointerId.current) {
+        return;
+      }
+
+      activePointerId.current = null;
+      activePointerType.current = null;
+
+      const s = cur.current;
+      cur.current = null;
+
+      if (!s || s.pts.length === 0) {
+        lastDrawnIdx.current = 0;
+        return;
+      }
+
+      // Include the final pointerup coordinate (critical for ultra-fast strokes like the top bar of 'T'!)
+      const r = getRect();
+      if (r && r.width > 0) {
+        appendCoalescedPoints(e, s, r);
+      }
+
+      if (isCancel && s.pts.length < 2) {
+        lastDrawnIdx.current = 0;
+        return;
+      }
+
+      commitStrokeFast(s, getInkCtx());
+      lastDrawnIdx.current = 0;
+
+      // Defer UI button counter update & JSON persistence so the next stroke starts in microseconds
+      scheduleSync();
+      scheduleDraftSave();
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      finishStroke(e, false);
+      if (activePointerId.current !== null && e.pointerId === activePointerId.current) {
+        finishStroke(e, false);
+      }
     };
 
     const onPointerCancel = (e: PointerEvent) => {
-      finishStroke(e, true);
+      if (activePointerId.current !== null && e.pointerId === activePointerId.current) {
+        finishStroke(e, true);
+      }
     };
 
+    canvas.addEventListener("touchstart", onTouchBlock, { passive: false });
+    canvas.addEventListener("touchmove", onTouchBlock, { passive: false });
     canvas.addEventListener("pointerdown", onPointerDown, { passive: false });
     canvas.addEventListener("pointermove", onPointerMove, { passive: false });
-    canvas.addEventListener("pointerup", onPointerUp, { passive: false });
-    canvas.addEventListener("pointercancel", onPointerCancel, { passive: false });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerCancel, { passive: true });
+    window.addEventListener("scroll", invalidateRect, { passive: true });
+    window.addEventListener("resize", invalidateRect, { passive: true });
 
     return () => {
+      canvas.removeEventListener("touchstart", onTouchBlock);
+      canvas.removeEventListener("touchmove", onTouchBlock);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("scroll", invalidateRect);
+      window.removeEventListener("resize", invalidateRect);
     };
-  }, [at, drawLiveSegments, getInkCtx, key, redraw, sync]);
+  }, [at, cancelPendingBackgroundWork, drawLiveSegments, getInkCtx, scheduleDraftSave, scheduleSync]);
 
   const undo = useCallback(() => {
+    cancelPendingBackgroundWork();
     const s = strokes.current.pop();
     if (s) {
       redo.current.push(s);
       redraw();
-      sync();
-      try {
-        localStorage.setItem(key, JSON.stringify(strokes.current));
-      } catch {}
+      syncNow();
+      scheduleDraftSave();
     }
-  }, [key, redraw, sync]);
+  }, [cancelPendingBackgroundWork, redraw, scheduleDraftSave, syncNow]);
 
   const redoFn = useCallback(() => {
+    cancelPendingBackgroundWork();
     const s = redo.current.pop();
     if (s) {
       strokes.current.push(s);
       redraw();
-      sync();
-      try {
-        localStorage.setItem(key, JSON.stringify(strokes.current));
-      } catch {}
+      syncNow();
+      scheduleDraftSave();
     }
-  }, [key, redraw, sync]);
+  }, [cancelPendingBackgroundWork, redraw, scheduleDraftSave, syncNow]);
 
   const clear = useCallback(() => {
     if (!strokes.current.length || !confirm("Clear everything you wrote on this page?")) return;
+    cancelPendingBackgroundWork();
     strokes.current = [];
     redo.current = [];
     redraw();
-    sync();
+    syncNow();
     try {
       localStorage.removeItem(key);
     } catch {}
-  }, [key, redraw, sync]);
+  }, [cancelPendingBackgroundWork, key, redraw, syncNow]);
 
   // Keyboard shortcut listener (Ctrl+Z / Cmd+Z)
   useEffect(() => {
@@ -503,6 +651,7 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   }, [undo, redoFn]);
 
   async function makePdf() {
+    flushDraftNow();
     const c = document.createElement("canvas");
     c.width = W * S;
     c.height = H * S;
@@ -622,7 +771,7 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
 
       {msg && <p role="status" className="mb-3 text-sm text-p-muted">{msg}</p>}
       <div className="pad-scroll mx-auto max-w-[794px] overflow-hidden rounded-lg bg-white shadow-[0_8px_30px_rgba(22,75,53,.15)]" style={{ isolation: "isolate" }}>
-        <div className="relative w-full select-none bg-white" style={{ aspectRatio: `${W} / ${H}` }}>
+        <div className="relative w-full select-none bg-white" style={{ aspectRatio: `${W} / ${H}`, WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
           <canvas ref={base} width={W * S} height={H * S} className="absolute inset-0 size-full pointer-events-none" />
           <canvas
             ref={ink}
@@ -632,6 +781,10 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
             style={{
               touchAction: tool === "hand" ? "pan-x pan-y" : "none",
               cursor: tool === "hand" ? "grab" : "crosshair",
+              WebkitUserSelect: "none",
+              WebkitTouchCallout: "none",
+              WebkitTapHighlightColor: "transparent",
+              transform: "translateZ(0)",
             }}
           />
         </div>
