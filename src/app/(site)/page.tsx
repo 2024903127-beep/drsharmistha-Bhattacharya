@@ -10,6 +10,7 @@ import { Faq } from "@/components/site/Faq";
 import { CtaBand } from "@/components/site/CtaBand";
 import { RevealOnScroll } from "@/components/site/RevealOnScroll";
 import { CertificateShowcase } from "@/components/site/CertificateShowcase";
+import { CERTIFICATES } from "@/lib/certificates";
 
 export const metadata = buildMeta({
   title: "Plastic Surgeon Across Delhi NCR | Dr. Sharmistha",
@@ -387,11 +388,11 @@ export default function Home() {
                 Board training, fellowships &amp; clinical credentials
               </h2>
               <p className="mt-2.5 text-stone text-sm md:text-base max-w-2xl">
-                Inspect Dr. Sharmistha Bhattacharyya&rsquo;s original certificates from AIIMS New Delhi, Ganga Hospital Coimbatore, APSI–ISAPS conferences, and State Medical Council CME programs.
+                Inspect Dr. Sharmistha Bhattacharyya&rsquo;s original M.Ch. degree from AIIMS New Delhi, Delhi Medical Council registration, Ganga Hospital Coimbatore microsurgery training, APSI–ISAPS conferences, and State Medical Council CME programs.
               </p>
             </div>
             <Link href="/about-dr-sharmistha#credentials" className="btn btn-line self-start shrink-0 text-sm">
-              View all 15 certificates →
+              View all {CERTIFICATES.length} certificates →
             </Link>
           </div>
 
@@ -516,8 +517,7 @@ export default function Home() {
             <h2 className="h-section text-forest">Operated in an accredited hospital</h2>
             <div className="gold-line mt-5 mb-5 max-w-[8rem]" />
             <p className="text-stone leading-relaxed text-sm md:text-base">
-              All surgery takes place at {site.hospital.name}, {site.hospital.street},{" "}
-              {site.hospital.city}: NABH &amp; NABL accredited with Class-100 HEPA operating
+              All surgery takes place at {site.hospital.name} across {site.hospital.city} ({site.hospital.street}): NABH &amp; NABL accredited with Class-100 HEPA operating
               suites, dedicated ICU and on-site anaesthesiologists.
             </p>
             <a href={site.hospital.maps} target="_blank" rel="noopener noreferrer" className="btn btn-forest mt-7 inline-flex">

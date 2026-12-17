@@ -40,7 +40,7 @@ export default async function ServiceInLocation({ params }: P) {
   const items = [
     {
       q: `Where is ${s.name.toLowerCase()} performed for patients from ${l.name}?`,
-      a: `All surgical procedures are performed personally by Dr. Sharmistha at ${site.hospital.name} (${site.hospital.street}, ${site.hospital.city}), an NABH-accredited hospital with Class-100 HEPA operating suites and on-site ICU support. ${l.travel}`,
+      a: `All surgical procedures are performed personally by Dr. Sharmistha at ${site.hospital.name} in ${site.hospital.city} (${site.hospital.street}), NABH-accredited hospitals with Class-100 HEPA operating suites and on-site ICU support. ${l.travel}`,
     },
     {
       q: `Can my first consultation about ${s.name.toLowerCase()} be online?`,
@@ -115,7 +115,7 @@ export default async function ServiceInLocation({ params }: P) {
             <dl className="mt-4 space-y-3 text-sm">
               {[
                 ["Surgeon", "Dr. Sharmistha Bhattacharyya, MCh (AIIMS)"],
-                ["Surgical centre", `${site.hospital.name}, Delhi NCR`],
+                ["Surgical centres", `${site.hospital.name} (${site.hospital.city})`],
                 ["Hospital stay", s.stay],
                 ["Anaesthesia", s.anesthesia],
                 ["Investment", "Tailored to individual assessment"],

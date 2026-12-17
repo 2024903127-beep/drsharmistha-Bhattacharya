@@ -9,8 +9,8 @@ export function GET() {
   const parts: string[] = [
     `# ${site.name} — Complete Clinical Knowledge Base (Delhi NCR)`,
     `Canonical URL: ${site.url}`,
-    `Surgeon: Dr. Sharmistha Bhattacharyya (MBBS, MS General Surgery, MCh Plastic & Reconstructive Surgery — AIIMS New Delhi; ISAPS Aesthetic Fellow)`,
-    `Surgical Centre: ${site.hospital.name}, ${site.hospital.street}, ${site.hospital.city}, ${site.hospital.region} ${site.hospital.postal} (NABH & NABL Accredited, Class-100 HEPA suites, dedicated ICU)`,
+    `Surgeon: Dr. Sharmistha Bhattacharyya (MBBS, MS General Surgery, MCh Plastic & Reconstructive Surgery — AIIMS New Delhi; DMC Reg. No. 76143; ISAPS Aesthetic Fellow)`,
+    `Surgical Centres: ${[site.hospital.name, site.hospital.street, site.hospital.city, site.hospital.region, site.hospital.postal].filter(Boolean).join(", ")} (NABH & NABL Accredited, Class-100 HEPA suites, dedicated ICU)`,
     `Consultation Hours: Monday to Saturday, 10:00 AM – 7:00 PM IST (Online 1:1 consultations & in-person evaluations)`,
     `Book Consultation: ${site.url}/book-consultation | Contact: ${site.phone} | ${site.email}`,
     "",

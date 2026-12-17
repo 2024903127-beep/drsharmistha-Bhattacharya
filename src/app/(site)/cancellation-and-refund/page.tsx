@@ -111,7 +111,7 @@ export default function CancellationAndRefund() {
       <section className="space-y-4">
         <h2 className="text-2xl font-serif text-forest">4. Surgeon Emergency Rescheduling Guarantee</h2>
         <p>
-          As Senior Consultant at Accord Super Speciality Hospital, Dr. Sharmistha Bhattacharyya may occasionally be called into the operating theatre for emergent microvascular reconstructive surgeries, acute trauma cases, or critical surgical interventions.
+          As Senior Consultant Plastic, Aesthetic &amp; Reconstructive Surgeon, Dr. Sharmistha Bhattacharyya may occasionally be called into the operating theatre for emergent microvascular reconstructive surgeries, acute trauma cases, or critical surgical interventions.
         </p>
         <p>
           In the event that an emergency hospital surgery conflicts with your booked consultation, you will be notified immediately and offered:
@@ -143,7 +143,7 @@ export default function CancellationAndRefund() {
             <strong>Non-Monetary Reversal Protocol:</strong> In alignment with specialist surgical scheduling governance, liquid cash remittals or banking chargebacks are not provided once dedicated clinical time is locked on the surgical calendar. Instead, 100% of the patient&rsquo;s booking value is preserved without penalty.
           </p>
           <p>
-            <strong>Credit Validity &amp; Transferability:</strong> Clinical Credits remain valid for <strong>90 calendar days</strong> from the date of cancellation and may be redeemed against any future online consultation, in-person clinical review at Accord Hospital, or adjusted toward procedural and surgical package fees. Credits may also be transferred to an immediate family member upon written request.
+            <strong>Credit Validity &amp; Transferability:</strong> Clinical Credits remain valid for <strong>90 calendar days</strong> from the date of cancellation and may be redeemed against any future online consultation, in-person clinical review in Delhi &amp; NCR, or adjusted toward procedural and surgical package fees. Credits may also be transferred to an immediate family member upon written request.
           </p>
           <p>
             <strong>Issuance Timeline:</strong> Approved credit vouchers and rescheduling confirmations are documented and dispatched via WhatsApp and email within <strong>24 business hours</strong> of cancellation submission.
@@ -154,7 +154,7 @@ export default function CancellationAndRefund() {
       <section className="space-y-4">
         <h2 className="text-2xl font-serif text-forest">7. Hospital Surgical Admissions &amp; OT Deposits</h2>
         <p className="text-xs text-stone/80 leading-relaxed">
-          <em>Note:</em> The policies on this page apply specifically to outpatient and online consultation bookings. Deposits for hospital inpatient admissions, specialized cosmetic implants (e.g., Mentor/Motiva breast implants), operating theatre blocks, and surgical consumables are governed by the formal Hospital Admission Agreement and Accord Super Speciality Hospital&rsquo;s inpatient billing policies, provided to you in writing prior to surgery.
+          <em>Note:</em> The policies on this page apply specifically to outpatient and online consultation bookings. Deposits for hospital inpatient admissions, specialized cosmetic implants (e.g., Mentor/Motiva breast implants), operating theatre blocks, and surgical consumables are governed by the formal Hospital Admission Agreement and the respective accredited hospital&rsquo;s inpatient billing policies, provided to you in writing prior to surgery.
         </p>
       </section>
 
@@ -167,7 +167,7 @@ export default function CancellationAndRefund() {
           <p><strong>Clinic Accounts &amp; Billing Desk:</strong> Dr. Sharmistha Bhattacharyya Clinic</p>
           <p><strong>Email:</strong> <a href={`mailto:${site.email}`} className="text-forest underline font-semibold">{site.email}</a></p>
           <p><strong>Phone / WhatsApp:</strong> <a href={site.phoneHref} className="text-forest underline font-semibold">{site.phone}</a></p>
-          <p><strong>Address:</strong> Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana &ndash; 121002</p>
+          <p><strong>Surgical Region:</strong> NABH-Accredited Surgical Centres &bull; Delhi &amp; NCR, India</p>
         </div>
       </section>
     </LegalPageLayout>

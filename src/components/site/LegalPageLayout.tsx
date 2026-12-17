@@ -61,7 +61,7 @@ export function LegalPageLayout({
             <span>&bull;</span>
             <span><strong>Data Fiduciary:</strong> {site.name}</span>
             <span>&bull;</span>
-            <span><strong>Location:</strong> {site.hospital.name}, Faridabad, Delhi NCR</span>
+            <span><strong>Location:</strong> {site.hospital.city} ({site.hospital.name})</span>
           </div>
         </header>
 

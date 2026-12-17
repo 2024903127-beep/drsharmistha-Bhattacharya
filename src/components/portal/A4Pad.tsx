@@ -207,7 +207,7 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
       g.fillStyle = "#5F6B62";
       g.font = "13px Arial, sans-serif";
       g.fillText("MCh Plastic Surgery (AIIMS)  |  Plastic and Aesthetic Surgery", 48, 88);
-      g.fillText("Accord Super Speciality Hospital, Sector 86, Faridabad 121002  |  +91 96672 07009", 48, 107);
+      g.fillText("NABH-Accredited Surgical Care · Delhi & NCR  |  DMC Reg. No. 76143  |  +91 96672 07009", 48, 107);
       g.strokeStyle = "#B99A65";
       g.lineWidth = 1.5;
       g.beginPath();

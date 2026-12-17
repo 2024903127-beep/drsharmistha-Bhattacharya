@@ -20,7 +20,7 @@ export default function TermsAndConditions() {
       <section className="space-y-4">
         <h2 className="text-2xl font-serif text-forest">1. Acceptance of Terms</h2>
         <p>
-          These Terms and Conditions (&ldquo;Agreement&rdquo;) constitute a legally binding agreement between you (&ldquo;Patient&rdquo;, &ldquo;User&rdquo;, or &ldquo;you&rdquo;) and <strong>Dr. Sharmistha Bhattacharyya</strong> (&ldquo;Surgeon&rdquo;, &ldquo;Clinic&rdquo;, &ldquo;we&rdquo;, or &ldquo;us&rdquo;), MCh Plastic &amp; Reconstructive Surgery (AIIMS New Delhi), practicing at Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana &ndash; 121002.
+          These Terms and Conditions (&ldquo;Agreement&rdquo;) constitute a legally binding agreement between you (&ldquo;Patient&rdquo;, &ldquo;User&rdquo;, or &ldquo;you&rdquo;) and <strong>Dr. Sharmistha Bhattacharyya</strong> (&ldquo;Surgeon&rdquo;, &ldquo;Clinic&rdquo;, &ldquo;we&rdquo;, or &ldquo;us&rdquo;), MCh Plastic &amp; Reconstructive Surgery (AIIMS New Delhi), practicing across NABH-accredited surgical centres in Delhi &amp; NCR, India.
         </p>
         <p>
           By accessing this website, submitting an enquiry, or booking an online or in-person consultation, you represent that you are at least 18 years of age (or represented by a legal parent or guardian) and possess the legal capacity to enter into this Agreement.
@@ -49,7 +49,7 @@ export default function TermsAndConditions() {
           <div className="rounded-xl border border-forest/15 bg-white p-5 space-y-2">
             <h3 className="font-serif text-lg font-semibold text-forest">In-Clinic Consultations</h3>
             <p className="text-xs text-stone leading-relaxed">
-              Conducted at the Department of Plastic Surgery, Accord Super Speciality Hospital, Faridabad. Allows for complete physical examination, palpation of tissue, precise anatomical caliper measurements, and detailed review of imaging with Dr. Sharmistha.
+              Conducted across our affiliated outpatient and surgical centres in Delhi &amp; NCR. Allows for complete physical examination, palpation of tissue, precise anatomical caliper measurements, and detailed review of imaging with Dr. Sharmistha.
             </p>
           </div>
           <div className="rounded-xl border border-forest/15 bg-white p-5 space-y-2">

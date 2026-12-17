@@ -33,7 +33,7 @@ export const locations: Location[] = [
     portfolioNote:
       "Across Gurgaon, common requests include preservation rhinoplasty, blepharoplasty, deep-plane facial rejuvenation, breast contouring, mommy makeovers and discreet intimate or non-surgical aesthetic maintenance with structured downtime planning.",
     travel:
-      "Start from home or your Cyber City / Golf Course Road office with a private 1:1 video consultation. In-person anatomical examination, pre-operative clearance and Class-100 HEPA surgical care take place at Accord Super Speciality Hospital, with coordinated minimal-visit scheduling for smooth post-op recovery.",
+      "Start from home or your Cyber City / Golf Course Road office with a private 1:1 video consultation. In-person anatomical examination, pre-operative clearance and Class-100 HEPA surgical care take place across NABH-accredited hospital suites in Delhi & NCR, with coordinated minimal-visit scheduling for smooth post-op recovery.",
     consult:
       "Book a private video consultation first to review goals and timeline, or schedule an in-person clinical assessment and standardised photography when ready.",
   },
@@ -59,7 +59,7 @@ export const locations: Location[] = [
     portfolioNote:
       "In South Delhi, patients commonly consult for ethnic preservation rhinoplasty, high-definition liposuction, tummy tuck after pregnancy, breast reduction or lift, and scar-conscious facial procedures tailored to South Asian skin biology.",
     travel:
-      "Initial evaluation and 1:1 expectation mapping can begin via confidential Google Meet consultation. Accord Super Speciality Hospital is directly connected from South Delhi via the Mathura Road / Delhi–Mumbai Expressway corridor for your in-person assessment, NABH-accredited surgery and follow-ups.",
+      "Initial evaluation and 1:1 expectation mapping can begin via confidential Google Meet consultation. Patients travelling from South Delhi receive seamless in-person evaluation, NABH-accredited surgical care in Delhi & NCR, and structured follow-ups.",
     consult:
       "Begin with a confidential video consultation of up to 45 minutes. If surgery is appropriate, you receive a written, tailor-made clinical blueprint and itemised quotation with zero pressure.",
   },
@@ -69,20 +69,20 @@ export const locations: Location[] = [
     shortName: "Faridabad",
     headline: "Plastic & Aesthetic Surgeon in Faridabad",
     region: "Delhi NCR · Haryana",
-    portfolioTag: "Home Hospital Campus & Direct Care",
+    portfolioTag: "Delhi & NCR Surgical Care",
     areas: [
       "Sector 14",
       "Sector 15",
       "Sector 16",
       "Sector 17",
-      "Sector 86",
+      "Sector 21",
       "Greater Faridabad (Neharpar)",
       "Surajkund",
     ],
     intro:
-      "Dr. Sharmistha's primary surgical suites are anchored at Accord Super Speciality Hospital, Sector 86 — giving residents of Sectors 14–17, Surajkund and Greater Faridabad direct access to AIIMS-trained reconstructive and aesthetic surgery close to home.",
+      "Dr. Sharmistha serves patients from Faridabad — including Sectors 14–17, Surajkund and Greater Faridabad — with direct access to AIIMS-trained reconstructive and aesthetic surgery across accredited hospital suites in Delhi & NCR.",
     portfolioNote:
-      "From gynecomastia correction, rhinoplasty and hair restoration to complex trauma/reconstructive care, liposuction and tummy tuck, every consultation, operation and scheduled review happens personally with Dr. Sharmistha under one accredited hospital roof.",
+      "From gynecomastia correction, rhinoplasty and hair restoration to complex trauma/reconstructive care, liposuction and tummy tuck, every consultation, operation and scheduled review happens personally with Dr. Sharmistha under accredited hospital standards in Delhi & NCR.",
     travel:
       "Patients across Sector 14–17, Greater Faridabad and Surajkund can attend in-person outpatient consultations, pre-operative diagnostics, hospital surgery and milestone follow-up visits within minutes of home.",
     consult:

@@ -65,7 +65,15 @@ function LinkedInMark({ className = "size-5" }: { className?: string }) {
 
 export default function ConnectPage() {
   const cardUrl = `${site.url}/connect`;
-  const hospitalAddress = `${site.hospital.name}, ${site.hospital.street}, ${site.hospital.city}, ${site.hospital.region} ${site.hospital.postal}`;
+  const hospitalAddress = [
+    site.hospital.name,
+    site.hospital.street,
+    site.hospital.city,
+    site.hospital.region,
+    site.hospital.postal,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className="relative min-h-screen bg-ivory text-ink">
@@ -169,7 +177,7 @@ export default function ConnectPage() {
                     <span>
                       <strong className="font-semibold text-forest">Gurgaon · South Delhi · Delhi NCR</strong>
                       <span className="block text-stone">
-                        {site.hospital.name}, Sec 86, Faridabad
+                        {site.hospital.name} · {site.hospital.city}
                       </span>
                     </span>
                   </div>
@@ -408,7 +416,7 @@ export default function ConnectPage() {
                 &ldquo;Detailed 1:1 private consultations tailored to your natural anatomy &amp; ethnicity — supported with structured aftercare every step of the way.&rdquo;
               </p>
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ivory/70">
-                <span>{site.hospital.name}, {site.hospital.street}, {site.hospital.city}</span>
+                <span>{site.hospital.name} · {site.hospital.city}</span>
                 <Link href="/contact" className="text-gold hover:underline">
                   All enquiries &rarr;
                 </Link>

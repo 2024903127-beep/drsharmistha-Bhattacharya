@@ -86,7 +86,7 @@ export default async function ArticlePage({ params }: P) {
               Dr. Sharmistha Bhattacharyya · MBBS, MS (Surgery), MCh Plastic Surgery (AIIMS New Delhi)
             </p>
             <p className="text-xs text-stone mt-0.5">
-              IAAPS · APSI · ISAPS Aesthetic Fellow · Surgical Care at Accord Super Speciality Hospital (NABH Accredited)
+              IAAPS · APSI · ISAPS Aesthetic Fellow · DMC Reg. No. 76143 · NABH-Accredited Surgical Care in Delhi &amp; NCR
             </p>
           </div>
           <Link href="/about-dr-sharmistha#credentials" className="btn btn-line !min-h-9 !px-3.5 text-xs shrink-0">

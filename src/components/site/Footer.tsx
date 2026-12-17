@@ -13,7 +13,9 @@ export function Footer() {
           <p className="mt-4 text-sm leading-relaxed">
             {site.hospital.name}<br />
             {site.hospital.dept}<br />
-            {site.hospital.street}, {site.hospital.city}, {site.hospital.region} {site.hospital.postal}
+            {[site.hospital.street, site.hospital.city, site.hospital.region, site.hospital.postal]
+              .filter(Boolean)
+              .join(", ")}
           </p>
         </div>
 

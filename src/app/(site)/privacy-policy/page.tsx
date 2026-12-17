@@ -20,7 +20,7 @@ export default function PrivacyPolicy() {
       <section className="space-y-4">
         <h2 className="text-2xl font-serif text-forest">1. Introduction &amp; Data Fiduciary Details</h2>
         <p>
-          This Privacy Policy governs the collection, processing, storage, and protection of personal data and Sensitive Personal Data or Information (SPDI) by <strong>Dr. Sharmistha Bhattacharyya</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;Data Fiduciary&rdquo;), Senior Consultant Plastic, Aesthetic &amp; Reconstructive Surgeon, practicing at the Department of Plastic Surgery, Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana &ndash; 121002.
+          This Privacy Policy governs the collection, processing, storage, and protection of personal data and Sensitive Personal Data or Information (SPDI) by <strong>Dr. Sharmistha Bhattacharyya</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;Data Fiduciary&rdquo;), Senior Consultant Plastic, Aesthetic &amp; Reconstructive Surgeon, practicing across NABH-accredited surgical centres in Delhi &amp; NCR, India.
         </p>
         <p>
           We operate this digital healthcare platform (<a href={site.url} className="text-forest underline font-medium">{site.url}</a>) in strict adherence to:
@@ -135,7 +135,7 @@ export default function PrivacyPolicy() {
         </p>
         <ul className="list-disc pl-6 space-y-1.5">
           <li><strong>Outpatient &amp; Teleconsultation Records:</strong> Retained for a minimum of <strong>3 (three) years</strong> from the date of the last consultation as mandated by Regulation 1.3 of the Indian Medical Council Regulations.</li>
-          <li><strong>Inpatient &amp; Surgical Records:</strong> Preserved by Accord Super Speciality Hospital for the full statutory hospital archive period (minimum 5 to 7 years, or until 3 years after a minor reaches the age of majority).</li>
+          <li><strong>Inpatient &amp; Surgical Records:</strong> Preserved by the treating NABH-accredited hospital for the full statutory hospital archive period (minimum 5 to 7 years, or until 3 years after a minor reaches the age of majority).</li>
           <li><strong>Billing &amp; Tax Records:</strong> Preserved for 8 years in compliance with the Income Tax Act, 1961.</li>
         </ul>
         <p className="text-xs text-stone/80">
@@ -164,7 +164,7 @@ export default function PrivacyPolicy() {
         <div className="rounded-xl border border-forest/15 bg-white p-5 space-y-2 text-sm">
           <p><strong>Grievance &amp; Compliance Officer:</strong> Clinical Data Privacy Desk</p>
           <p><strong>Practice:</strong> Dr. Sharmistha Bhattacharyya (Plastic &amp; Aesthetic Surgery)</p>
-          <p><strong>Hospital:</strong> Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana &ndash; 121002</p>
+          <p><strong>Surgical Region:</strong> NABH-Accredited Surgical Centres &bull; Delhi &amp; NCR, India</p>
           <p><strong>Email:</strong> <a href={`mailto:${site.email}`} className="text-forest underline font-semibold">{site.email}</a></p>
           <p><strong>Telephone / WhatsApp:</strong> <a href={site.phoneHref} className="text-forest underline font-semibold">{site.phone}</a></p>
           <p className="text-xs text-stone/70 pt-2 border-t border-forest/10">

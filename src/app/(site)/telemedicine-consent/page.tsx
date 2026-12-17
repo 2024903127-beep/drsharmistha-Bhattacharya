@@ -25,8 +25,9 @@ export default function TelemedicineConsent() {
         <div className="rounded-xl border border-forest/15 bg-white p-5 space-y-2 text-sm">
           <p><strong>Registered Medical Practitioner (RMP):</strong> Dr. Sharmistha Bhattacharyya</p>
           <p><strong>Qualifications:</strong> MBBS, MS (General Surgery), MCh (Plastic &amp; Reconstructive Surgery, All India Institute of Medical Sciences - AIIMS, New Delhi)</p>
+          <p><strong>Registration:</strong> Delhi Medical Council Reg. No. 76143</p>
           <p><strong>Specialty:</strong> Plastic, Aesthetic, Cosmetic &amp; Reconstructive Surgery</p>
-          <p><strong>Affiliated Hospital:</strong> Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana &ndash; 121002</p>
+          <p><strong>Surgical Region:</strong> NABH-Accredited Surgical Centres &bull; Delhi &amp; NCR, India</p>
         </div>
       </section>
 
@@ -40,7 +41,7 @@ export default function TelemedicineConsent() {
             Teleconsultation is fundamentally unsuitable for acute, critical, or life-threatening surgical emergencies, including but not limited to: severe uncontrolled bleeding, acute chest pain, sudden difficulty breathing, major crush injuries, acute facial trauma, or suspected acute post-operative infections with high fever.
           </p>
           <p className="font-semibold text-rose-900">
-            If you are experiencing an acute medical emergency, do not wait for a video consultation. Immediately call 108 or 112, or proceed directly to the nearest hospital emergency department (e.g., Accord Hospital Emergency, Faridabad).
+            If you are experiencing an acute medical emergency, do not wait for a video consultation. Immediately call 108 or 112, or proceed directly to the nearest accredited hospital emergency department in Delhi &amp; NCR.
           </p>
         </div>
       </section>
@@ -75,7 +76,7 @@ export default function TelemedicineConsent() {
             <strong>B. Visual Distortions:</strong> Video screen resolution, web camera wide-angle lenses, and ambient shadows may slightly alter 3D perceptions of facial proportions, nasal asymmetry, or breast shape.
           </p>
           <p className="border-t border-forest/10 pt-2">
-            <strong>C. Non-Binding Surgical Candidacy:</strong> Any preliminary surgical opinion given during a video consultation is tentative and conditional upon an in-person clinical examination at Accord Super Speciality Hospital prior to surgery.
+            <strong>C. Non-Binding Surgical Candidacy:</strong> Any preliminary surgical opinion given during a video consultation is tentative and conditional upon an in-person clinical examination in Delhi &amp; NCR prior to surgery.
           </p>
         </div>
       </section>
@@ -98,7 +99,7 @@ export default function TelemedicineConsent() {
           Where medically indicated, Dr. Sharmistha Bhattacharyya may issue a digital prescription:
         </p>
         <ul className="list-disc pl-6 space-y-1.5 text-sm">
-          <li>Digital prescriptions are generated on the official letterhead of Dr. Sharmistha Bhattacharyya / Accord Hospital, complying with Schedule I of the Telemedicine Practice Guidelines.</li>
+          <li>Digital prescriptions are generated on the official letterhead of Dr. Sharmistha Bhattacharyya (DMC Reg. No. 76143), complying with Schedule I of the Telemedicine Practice Guidelines.</li>
           <li>Prescriptions are transmitted securely to the patient&rsquo;s verified email address and unique Patient Portal account.</li>
           <li><em>Statutory Restriction:</em> Schedule X medications, narcotic drugs, and psychotropic substances will <strong>never</strong> be prescribed over telemedicine.</li>
         </ul>
@@ -112,7 +113,7 @@ export default function TelemedicineConsent() {
             <li>I have read, understood, and voluntarily agreed to this Telemedicine Informed Consent Policy.</li>
             <li>I understand that this video consultation is not an emergency medical service.</li>
             <li>I understand the inherent clinical limitations of video assessments and accept that surgery requires a separate in-person clinical evaluation.</li>
-            <li>I consent to the recording of consultation logs and the creation of an electronic health record under my unique Patient UHID in Accord Hospital&rsquo;s clinical database.</li>
+            <li>I consent to the recording of consultation logs and the creation of an electronic health record under my unique Patient UHID in Dr. Sharmistha Bhattacharyya&rsquo;s clinical database.</li>
             <li>I confirm that all medical history and symptoms disclosed by me will be accurate, complete, and truthful to the best of my knowledge.</li>
           </ol>
         </div>

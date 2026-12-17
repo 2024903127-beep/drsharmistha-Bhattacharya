@@ -5,6 +5,7 @@ import { SafeImage } from "@/components/site/SafeImage";
 import { JsonLd } from "@/components/site/JsonLd";
 import { CtaBand } from "@/components/site/CtaBand";
 import { CertificateShowcase } from "@/components/site/CertificateShowcase";
+import { CERTIFICATES } from "@/lib/certificates";
 
 export const metadata = buildMeta({
   title: "About Dr. Sharmistha Bhattacharyya | Plastic Surgeon Delhi NCR",
@@ -152,7 +153,7 @@ export default function About() {
         </div>
       </section>
 
-      {/* ── Verified Primary Certificates Vault (15 Documents) ── */}
+      {/* ── Verified Primary Certificates Vault ── */}
       <section id="credentials" className="bg-sage/75 border-y border-forest/10">
         <div className="wrap py-16 md:py-24">
           <div className="lux-label mb-3" style={{ color: "var(--color-gold-deep)" }}>
@@ -162,7 +163,7 @@ export default function About() {
             Verified Training Certificates &amp; CME Accreditations
           </h2>
           <p className="mt-3 max-w-2xl text-stone leading-relaxed">
-            Browse all 15 original certificates from AIIMS New Delhi, Ganga Microsurgery Training Institute, APSI–ISAPS symposia, S.O.R.G. Germany, and State Medical Council CME audits. Tap any document to zoom in on dates, seals, and accreditation codes.
+            Browse all {CERTIFICATES.length} original documents — including Dr. Sharmistha&rsquo;s AIIMS New Delhi M.Ch. superspeciality degree, Delhi Medical Council Registration (No. 76143), Ganga Microsurgery Training Institute, APSI–ISAPS symposia, S.O.R.G. Germany, and State Medical Council CME audits. Tap any document to zoom in on dates, seals, and accreditation codes.
           </p>
           <div className="mt-8">
             <CertificateShowcase mode="vault" />

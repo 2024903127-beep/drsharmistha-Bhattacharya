@@ -356,7 +356,7 @@ export function TypedRx({
         20
       );
       doc.text(
-        "Accord Super Speciality Hospital, Sector 86, Faridabad, Delhi NCR  |  +91 96672 07009",
+        "NABH-Accredited Surgical Care · Delhi & NCR  |  DMC Reg. No. 76143  |  +91 96672 07009",
         MARGIN,
         24.5
       );
@@ -1098,7 +1098,7 @@ export function TypedRx({
             <div className="flex items-start justify-between border-b border-gray-200 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-[#173d32]">{doctor}</h3>
-                <p className="text-xs text-gray-500">Accord Super Speciality Hospital, Sector 86, Faridabad · +91 96672 07009</p>
+                <p className="text-xs text-gray-500">NABH-Accredited Surgical Care · Delhi &amp; NCR · DMC Reg. No. 76143 · +91 96672 07009</p>
               </div>
               <button type="button" onClick={() => setPreviewOpen(false)} className="p-1 text-gray-500 hover:text-black">
                 <X size={20} />

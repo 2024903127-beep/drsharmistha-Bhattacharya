@@ -81,7 +81,7 @@ export default async function LocationPage({ params }: P) {
           <p className="mt-2 text-stone text-sm leading-relaxed">
             {site.hospital.dept}
             <br />
-            {site.hospital.street}, {site.hospital.city}, {site.hospital.region} {site.hospital.postal}
+            {[site.hospital.street, site.hospital.city, site.hospital.region, site.hospital.postal].filter(Boolean).join(", ")}
           </p>
           {site.hours.map((h) => (
             <p key={h.days} className="mt-3 text-sm text-stone">

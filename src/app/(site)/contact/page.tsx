@@ -5,7 +5,7 @@ import { LeadForm } from "@/components/site/LeadForm";
 
 export const metadata = buildMeta({
   title: "Contact Dr. Sharmistha Bhattacharyya | Delhi NCR",
-  description: "Call, WhatsApp or book a 1:1 online consultation with Dr. Sharmistha Bhattacharyya serving Gurgaon, South Delhi & across Delhi NCR. Surgical centre: Accord Super Speciality Hospital, Sector 86.",
+  description: "Call, WhatsApp or book a 1:1 online consultation with Dr. Sharmistha Bhattacharyya serving Gurgaon, South Delhi & across Delhi NCR. NABH-accredited surgical care in Delhi & NCR.",
   path: "/contact",
 });
 
@@ -18,7 +18,7 @@ export default function Contact() {
         <dl className="mt-10 space-y-6 text-stone">
           <div><dt className="font-display text-xl text-forest">Phone and WhatsApp</dt><dd><a className="inline-block py-1 underline underline-offset-4" href={site.phoneHref}>{site.phone}</a> &nbsp; <a className="inline-block py-1 underline underline-offset-4" href={site.whatsapp} target="_blank" rel="noopener noreferrer">Message on WhatsApp</a></dd></div>
           <div><dt className="font-display text-xl text-forest">Email</dt><dd><a className="inline-block py-1 underline underline-offset-4" href={`mailto:${site.email}`}>{site.email}</a></dd></div>
-          <div><dt className="font-display text-xl text-forest">Hospital</dt><dd>{site.hospital.name}<br />{site.hospital.dept}<br />{site.hospital.street}, {site.hospital.city}, {site.hospital.region} {site.hospital.postal}<br /><a className="inline-block py-1 underline underline-offset-4" href={site.hospital.maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></dd></div>
+          <div><dt className="font-display text-xl text-forest">Surgical Centres</dt><dd>{site.hospital.name}<br />{site.hospital.dept}<br />{[site.hospital.street, site.hospital.city, site.hospital.region, site.hospital.postal].filter(Boolean).join(", ")}<br /><a className="inline-block py-1 underline underline-offset-4" href={site.hospital.maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></dd></div>
           <div><dt className="font-display text-xl text-forest">Hours</dt><dd>{site.hours.map((h) => <span key={h.days} className="block">{h.days}: {h.time}</span>)}</dd></div>
         </dl>
       </div>

@@ -15,7 +15,7 @@ export function emailLayout(
 ) {
   const phone = "+91 96672 07009";
   const email = "consultations@drsharmisthabhattacharyya.com";
-  const address = "Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana – 121002";
+  const address = "NABH-Accredited Surgical Centres · Delhi & NCR, India";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -35,7 +35,7 @@ export function emailLayout(
         <!-- Header -->
         <tr><td style="padding:28px 36px 20px;border-bottom:1px solid #f0ece3;">
           <div style="font-size:19px;font-weight:700;color:#173d32;letter-spacing:-0.3px;">Dr. Sharmistha Bhattacharyya</div>
-          <div style="font-size:11px;color:#b99a65;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;margin-top:3px;">Plastic &amp; Aesthetic Surgery · Faridabad</div>
+          <div style="font-size:11px;color:#b99a65;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;margin-top:3px;">Plastic &amp; Aesthetic Surgery · Delhi &amp; NCR</div>
         </td></tr>
 
         <!-- Body -->

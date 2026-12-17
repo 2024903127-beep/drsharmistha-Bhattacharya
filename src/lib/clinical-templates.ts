@@ -242,7 +242,7 @@ export const DEFAULT_CATALOG: ClinicalCatalog = {
       phase: "day_of_surgery",
       title: "On Day of Surgery Prep Orders",
       content:
-        "1. Fasting (NPO): Do not eat solid food or milk/tea after midnight; clear water may be stopped 6 hours prior as advised by anaesthesia team.\n2. Take a full morning bath with chlorhexidine/antiseptic wash; do NOT apply body lotion, deodorant, perfume, makeup, or nail polish.\n3. Remove all jewellery, contact lenses, hairpins, and metallic accessories.\n4. Carry all original investigation reports, photo ID, comfortable front-opening cotton clothes, and prescribed compression garment.\n5. Report to Accord Super Speciality Hospital admission desk on time with a responsible adult attendant.",
+        "1. Fasting (NPO): Do not eat solid food or milk/tea after midnight; clear water may be stopped 6 hours prior as advised by anaesthesia team.\n2. Take a full morning bath with chlorhexidine/antiseptic wash; do NOT apply body lotion, deodorant, perfume, makeup, or nail polish.\n3. Remove all jewellery, contact lenses, hairpins, and metallic accessories.\n4. Carry all original investigation reports, photo ID, comfortable front-opening cotton clothes, and prescribed compression garment.\n5. Report to your designated hospital admission desk in Delhi & NCR on time with a responsible adult attendant.",
     },
     {
       id: "adv-gen-after",

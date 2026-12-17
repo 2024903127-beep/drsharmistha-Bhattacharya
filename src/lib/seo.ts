@@ -68,10 +68,10 @@ export function buildMeta(o: {
 // ─── Shared address ───────────────────────────────────────────────────────────
 const addr = {
   "@type": "PostalAddress",
-  streetAddress: `${site.hospital.name}, ${site.hospital.street}`,
+  streetAddress: `${site.hospital.name} — ${site.hospital.street}`,
   addressLocality: site.hospital.city,
-  addressRegion: site.hospital.region,
-  postalCode: site.hospital.postal,
+  addressRegion: "Delhi NCR",
+  ...(site.hospital.postal ? { postalCode: site.hospital.postal } : {}),
   addressCountry: "IN",
 };
 
@@ -83,6 +83,11 @@ export const physicianLd = {
   "@id": `${site.url}/#physician`,
   name: site.name,
   alternateName: "Dr. Sharmistha Bhattacharyya Plastic Surgery Practice",
+  identifier: {
+    "@type": "PropertyValue",
+    propertyID: "Delhi Medical Council Registration",
+    value: "76143",
+  },
   url: site.url,
   image: `${site.url}/assets/doctor.jpg`,
   telephone: site.phone,
@@ -116,7 +121,7 @@ export const physicianLd = {
     { "@type": "MedicalOrganization", name: "International Society of Aesthetic Plastic Surgery (ISAPS)" },
   ],
   address: addr,
-  geo: { "@type": "GeoCoordinates", latitude: "28.3929", longitude: "77.3085" },
+  geo: { "@type": "GeoCoordinates", latitude: "28.5355", longitude: "77.2090" },
   hasMap: site.hospital.maps,
   areaServed: [
     { "@type": "City", name: "Gurgaon" },
@@ -149,7 +154,7 @@ export const physicianLd = {
   ],
   hospitalAffiliation: {
     "@type": "Hospital",
-    name: `${site.hospital.name} (NABH & NABL Accredited)`,
+    name: `${site.hospital.name} — Delhi & NCR (NABH & NABL Accredited)`,
     address: addr,
   },
   alumniOf: [
@@ -163,6 +168,12 @@ export const physicianLd = {
       name: "MCh, Plastic and Reconstructive Surgery",
       credentialCategory: "degree",
       recognizedBy: { "@type": "Organization", name: "AIIMS New Delhi" },
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: "Delhi Medical Council Registration (No. 76143)",
+      credentialCategory: "license",
+      recognizedBy: { "@type": "Organization", name: "Delhi Medical Council" },
     },
     {
       "@type": "EducationalOccupationalCredential",
@@ -268,7 +279,7 @@ export const localBusinessLd = {
       closes: "19:00",
     },
   ],
-  geo: { "@type": "GeoCoordinates", latitude: "28.3929", longitude: "77.3085" },
+  geo: { "@type": "GeoCoordinates", latitude: "28.5355", longitude: "77.2090" },
   hasMap: site.hospital.maps,
   areaServed: ["Gurgaon", "South Delhi", "Delhi NCR", "Faridabad"],
   sameAs: [site.instagram, site.connect.linkedinHref],

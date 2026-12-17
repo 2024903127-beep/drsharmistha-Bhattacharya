@@ -41,7 +41,7 @@ export default function Locations() {
           </h1>
           <p className="mt-5 max-w-2xl text-base md:text-lg text-ivory/72 leading-relaxed">
             Begin privately from home with a detailed 1:1 online consultation. Surgical procedures take place personally with Dr.&nbsp;Sharmistha at{" "}
-            {site.hospital.name} ({site.hospital.street}, {site.hospital.city}), an NABH-accredited tertiary hospital with Class-100 HEPA suites and ICU backup.
+            {site.hospital.name} in {site.hospital.city} ({site.hospital.street}), NABH-accredited hospital facilities with Class-100 HEPA suites and ICU backup.
           </p>
         </div>
         <div className="gold-line w-full" />

@@ -20,7 +20,7 @@ export default function DataProtectionAndHipaa() {
       <section className="space-y-4">
         <h2 className="text-2xl font-serif text-forest">1. Dual Healthcare Privacy Standard</h2>
         <p>
-          At the clinical practice of <strong>Dr. Sharmistha Bhattacharyya</strong> (Department of Plastic &amp; Aesthetic Surgery, Accord Super Speciality Hospital, Faridabad), we recognize that aesthetic, plastic, and reconstructive surgery touches the most intimate aspects of a patient&rsquo;s physical form, identity, and personal dignity.
+          At the clinical practice of <strong>Dr. Sharmistha Bhattacharyya</strong> (Department of Plastic &amp; Aesthetic Surgery, Delhi &amp; NCR), we recognize that aesthetic, plastic, and reconstructive surgery touches the most intimate aspects of a patient&rsquo;s physical form, identity, and personal dignity.
         </p>
         <p>
           Whether you are a domestic patient from Delhi NCR or an international patient traveling from the United States, United Kingdom, Europe, Australia, or the Gulf, your health data is managed under a dual-tier gold standard:
@@ -156,7 +156,7 @@ export default function DataProtectionAndHipaa() {
         <div className="rounded-xl border border-forest/15 bg-white p-5 text-sm space-y-1.5">
           <p><strong>Health Data Privacy Officer:</strong> Clinical Confidentiality Desk</p>
           <p><strong>Practice:</strong> Dr. Sharmistha Bhattacharyya (MCh Plastic Surgery, AIIMS New Delhi)</p>
-          <p><strong>Hospital:</strong> Accord Super Speciality Hospital, Sector 86, Faridabad, Haryana &ndash; 121002</p>
+          <p><strong>Surgical Region:</strong> NABH-Accredited Surgical Centres &bull; Delhi &amp; NCR, India</p>
           <p><strong>Confidential Email:</strong> <a href={`mailto:${site.email}`} className="text-forest underline font-semibold">{site.email}</a></p>
           <p><strong>Phone:</strong> <a href={site.phoneHref} className="text-forest underline font-semibold">{site.phone}</a></p>
         </div>
