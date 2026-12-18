@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { BrandMark } from "@/components/site/BrandMark";
 
 export function SplashScreen() {
   const [mounted, setMounted] = useState(false);
@@ -31,9 +32,7 @@ export function SplashScreen() {
     >
       <div className="relative mb-6 flex size-20 items-center justify-center">
         <div className="absolute inset-[-8px] rounded-full border border-gold/40 animate-ping opacity-75" />
-        <div className="size-20 rounded-full border-2 border-gold/60 bg-gradient-to-br from-gold/25 to-forest-deep flex items-center justify-center shadow-2xl">
-          <span className="font-display text-4xl font-light text-gold leading-none">S</span>
-        </div>
+        <BrandMark className="relative size-20 drop-shadow-[0_14px_30px_rgba(0,0,0,0.45)]" />
       </div>
       <div className="font-display text-2xl text-ivory text-center px-4 tracking-tight">
         Dr. Sharmistha Bhattacharyya

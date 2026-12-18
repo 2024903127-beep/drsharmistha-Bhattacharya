@@ -16,6 +16,7 @@ import { site } from "@/lib/site";
 import { SafeImage } from "@/components/site/SafeImage";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ConnectActions } from "@/components/site/ConnectActions";
+import { BrandMark } from "@/components/site/BrandMark";
 
 export const metadata = buildMeta({
   title: "Connect & Book Consultation | Dr. Sharmistha Bhattacharyya",
@@ -97,9 +98,7 @@ export default function ConnectPage() {
       {/* Minimal concierge header bar */}
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
         <Link href="/" className="group inline-flex items-center gap-2.5 min-w-0">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-gold/60 bg-forest-deep font-display text-sm tracking-tight text-gold shadow-sm">
-            SB
-          </span>
+          <BrandMark className="size-10 shrink-0 drop-shadow-sm transition-transform duration-300 group-hover:scale-[1.03]" />
           <span className="min-w-0">
             <span className="block truncate text-xs font-semibold uppercase tracking-[0.16em] text-gold/90">
               Official Clinic Card

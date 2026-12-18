@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, CalendarDays, Stethoscope, Users, Inbox, IndianRupee, Globe, ShieldCheck, ClipboardList, ScrollText, Menu, X, LogOut } from "lucide-react";
 import type { Module } from "@/lib/permissions";
+import { BrandMark } from "@/components/site/BrandMark";
 
 const icons: Record<Module, React.ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
   dashboard: LayoutDashboard, appointments: CalendarDays, consultation: Stethoscope, patients: Users, leads: Inbox,
@@ -61,10 +62,13 @@ export function Shell({ nav, user, children }: { nav: { mod: Module; label: stri
     <div className="portal overflow-x-clip">
       {/* Desktop / Landscape Tablet Sidebar (>= 1024px) */}
       <aside className="glass !fixed inset-y-3 left-3 z-20 hidden w-60 xl:w-64 flex-col overflow-y-auto p-4 lg:flex">
-        <p className="font-portal mb-4 px-2 text-lg font-semibold text-p-primary">
-          Dr. Sharmistha
-          <span className="block text-xs font-normal text-p-muted">Staff portal</span>
-        </p>
+        <div className="mb-4 flex items-center gap-2.5 px-1.5">
+          <BrandMark className="size-9 shrink-0 drop-shadow-sm" />
+          <p className="font-portal text-base font-semibold leading-tight text-p-primary">
+            Dr. Sharmistha
+            <span className="block text-xs font-normal text-p-muted">Staff portal</span>
+          </p>
+        </div>
         <div className="flex-1 overflow-y-auto pr-1">{links}</div>
         <div className="mt-auto pt-2">{account}</div>
       </aside>
@@ -96,10 +100,13 @@ export function Shell({ nav, user, children }: { nav: { mod: Module; label: stri
           <button className="absolute inset-0 bg-p-text/35" aria-label="Close menu" onClick={() => setOpen(false)} />
           <div className="glass absolute inset-y-2 sm:inset-y-3 left-2 sm:left-3 flex w-72 max-w-[85vw] flex-col overflow-y-auto p-4 overscroll-contain">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
-              <p className="font-portal text-base font-semibold text-p-primary">
-                Dr. Sharmistha
-                <span className="block text-[11px] font-normal text-p-muted">Staff portal</span>
-              </p>
+              <div className="flex items-center gap-2.5">
+                <BrandMark className="size-8 shrink-0" />
+                <p className="font-portal text-base font-semibold leading-tight text-p-primary">
+                  Dr. Sharmistha
+                  <span className="block text-[11px] font-normal text-p-muted">Staff portal</span>
+                </p>
+              </div>
               <button
                 className="grid size-10 place-items-center rounded-xl hover:bg-white/70"
                 aria-label="Close menu"

@@ -2,14 +2,18 @@ import Link from "next/link";
 import { site } from "@/lib/site";
 import { categories } from "@/lib/content";
 import { locations } from "@/lib/locations";
+import { BrandMark } from "@/components/site/BrandMark";
 
 export function Footer() {
   return (
     <footer className="bg-forest-deep pb-24 text-ivory/80 md:pb-0">
       <div className="wrap grid gap-10 py-14 md:grid-cols-4">
         <div className="md:col-span-1">
-          <p className="font-display text-2xl text-ivory">{site.name}</p>
-          <p className="mt-2 text-sm">{site.tagline}</p>
+          <div className="flex items-center gap-3">
+            <BrandMark className="size-10 shrink-0 drop-shadow-sm" />
+            <p className="font-display text-2xl text-ivory leading-tight">{site.name}</p>
+          </div>
+          <p className="mt-3 text-sm">{site.tagline}</p>
           <p className="mt-4 text-sm leading-relaxed">
             {site.hospital.name}<br />
             {site.hospital.dept}<br />

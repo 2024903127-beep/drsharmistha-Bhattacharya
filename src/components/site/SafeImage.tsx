@@ -7,7 +7,7 @@ export function SafeImage({ src, alt, sizes = "100vw", priority, className = "",
   src: string; alt: string; sizes?: string; priority?: boolean; className?: string; fallback?: "block" | "none";
 }) {
   const [bad, setBad] = useState(false);
-  if (bad) return fallback === "none" ? null : <div role="img" aria-label={alt} className={`absolute inset-0 grid place-items-center bg-sage text-forest/50 font-display text-6xl ${className}`}>S</div>;
+  if (bad) return fallback === "none" ? null : <div role="img" aria-label={alt} className={`absolute inset-0 grid place-items-center bg-sage text-forest/45 font-display text-5xl tracking-tight ${className}`}>SB</div>;
   return (
     <Image
       src={src}

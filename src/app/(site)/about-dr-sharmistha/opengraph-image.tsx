@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { OgBrandCrest } from "@/components/site/OgBrandCrest";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -103,17 +104,7 @@ export default async function Image() {
                 Plastic &amp; Aesthetic Surgeon · drsharmisthabhattacharyya.com
               </div>
             </div>
-            <div
-              style={{
-                width: "72px", height: "72px", borderRadius: "50%",
-                border: "1px solid rgba(185,154,101,0.5)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                color: "#b99a65", fontSize: "32px", fontFamily: "Georgia, serif",
-                background: "rgba(185,154,101,0.06)",
-              }}
-            >
-              S
-            </div>
+            <OgBrandCrest size={76} />
           </div>
         </div>
         <div

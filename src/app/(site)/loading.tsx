@@ -1,3 +1,5 @@
+import { BrandMark } from "@/components/site/BrandMark";
+
 export default function SiteLoading() {
   return (
     <div aria-live="polite" aria-label="Loading page" className="min-h-screen w-full overflow-hidden">
@@ -38,12 +40,7 @@ export default function SiteLoading() {
       <div className="fixed inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
         <div className="relative mb-5 flex size-16 items-center justify-center">
           <div className="absolute inset-[-6px] rounded-full border border-[rgba(185,154,101,.4)] animate-ping opacity-60" />
-          <div
-            className="size-16 rounded-full border-2 border-[rgba(185,154,101,.6)] flex items-center justify-center shadow-2xl"
-            style={{ background: "linear-gradient(135deg, rgba(185,154,101,.25), #0f2b23)" }}
-          >
-            <span className="font-display text-3xl font-light text-[#b99a65] leading-none">S</span>
-          </div>
+          <BrandMark className="relative size-16 drop-shadow-[0_12px_26px_rgba(0,0,0,0.45)]" />
         </div>
         <div className="font-display text-lg text-[rgba(247,244,237,.9)] tracking-tight mb-1 text-center">
           Dr. Sharmistha Bhattacharyya

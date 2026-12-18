@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { Menu, X, Phone, Calendar, User, BookOpen } from "lucide-react";
 import { site } from "@/lib/site";
+import { BrandMark } from "@/components/site/BrandMark";
 
 const nav = [
   { href: "/",                    label: "Home" },
@@ -62,16 +63,8 @@ export function Header() {
         <div className="wrap flex h-14 items-center justify-between gap-3 md:h-[4.5rem]">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 leading-tight min-w-0 flex-shrink" onClick={close}>
-            <div
-              className={`grid size-8 flex-shrink-0 place-items-center rounded-full border transition-all duration-300 md:size-9 ${
-                scrolled ? "border-gold/50 bg-gold/10" : "border-forest/30 bg-forest/5"
-              }`}
-            >
-              <span className={`font-display text-sm leading-none transition-colors duration-300 ${scrolled ? "text-gold" : "text-forest"}`}>
-                S
-              </span>
-            </div>
+          <Link href="/" className="group flex items-center gap-2.5 leading-tight min-w-0 flex-shrink" onClick={close}>
+            <BrandMark className="size-9 shrink-0 drop-shadow-sm transition-transform duration-300 group-hover:scale-[1.03] md:size-10" />
             <div className="min-w-0">
               <span className={`block font-display text-base leading-tight truncate transition-colors duration-300 md:text-xl lg:text-2xl ${scrolled ? "text-ivory" : "text-forest"}`}>
                 Dr. Sharmistha Bhattacharyya
@@ -157,9 +150,7 @@ export function Header() {
         {/* Drawer header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-ivory/10">
           <div className="flex items-center gap-3">
-            <div className="grid size-9 place-items-center rounded-full border border-gold/40 bg-gold/10">
-              <span className="font-display text-sm text-gold leading-none">S</span>
-            </div>
+            <BrandMark className="size-9 shrink-0 drop-shadow-sm" />
             <div>
               <div className="font-display text-base text-ivory leading-tight">Dr. Sharmistha</div>
               <div className="text-[10px] text-gold/60 mt-0.5 tracking-wide">Plastic &amp; Aesthetic Surgery</div>
