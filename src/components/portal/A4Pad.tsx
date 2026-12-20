@@ -1,29 +1,156 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pen, Eraser, Undo2, Redo2, Trash2, Hand, FileDown, Save, ShieldCheck, Touchpad } from "lucide-react";
+import {
+  Pen,
+  Eraser,
+  Undo2,
+  Redo2,
+  Trash2,
+  Hand,
+  FileDown,
+  Save,
+  ShieldCheck,
+  Touchpad,
+  FilePlus2,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+} from "lucide-react";
 
 // A4 at 96 dpi in logical units; the canvas backing store is 2x for sharp handwriting.
-const W = 794, H = 1123, S = 2;
+const W = 794,
+  H = 1123,
+  S = 2;
 const MIN_PT_DIST_SQ = 0.42; // (~0.65 logical px) filters 240Hz micro-jitter without losing sharp corners
 const PALM_COOLDOWN_MS = 1800; // brief automatic palm suppression after Apple Pencil activity
+const THUMB_W = 198,
+  THUMB_H = 280;
 
 type Pt = { x: number; y: number; p: number };
 type Stroke = { tool: "pen" | "eraser"; color: string; size: number; pts: Pt[] };
 type Tool = "pen" | "eraser" | "hand";
-const colors = [["#111827", "Black"], ["#1d4ed8", "Blue"], ["#b91c1c", "Red"]];
+
+type PadPage = {
+  id: string;
+  strokes: Stroke[];
+  redo: Stroke[];
+  letterhead: boolean;
+  ruled: boolean;
+  createdAt: number;
+  thumb?: string;
+};
+
+type PageMeta = {
+  id: string;
+  strokeCount: number;
+  letterhead: boolean;
+  ruled: boolean;
+  createdAt: number;
+  thumb?: string;
+};
+
+type SerializedDraftV2 = {
+  version: 2;
+  activeIdx: number;
+  pages: Array<{
+    id: string;
+    strokes: Stroke[];
+    letterhead: boolean;
+    ruled: boolean;
+    createdAt: number;
+  }>;
+};
+
+const colors = [
+  ["#111827", "Black"],
+  ["#1d4ed8", "Blue"],
+  ["#b91c1c", "Red"],
+] as const;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-function serializeDraft(list: Stroke[]): string {
-  return JSON.stringify(
-    list.map((s) => ({
-      tool: s.tool,
-      color: s.color,
-      size: s.size,
-      pts: s.pts.map((pt) => ({ x: r1(pt.x), y: r1(pt.y), p: r2(pt.p) })),
+function makePageId() {
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function createBlankPage(letterhead = true, ruled = false): PadPage {
+  return {
+    id: makePageId(),
+    strokes: [],
+    redo: [],
+    letterhead,
+    ruled,
+    createdAt: Date.now(),
+  };
+}
+
+function compactStrokes(list: Stroke[]): Stroke[] {
+  return list.map((s) => ({
+    tool: s.tool,
+    color: s.color,
+    size: s.size,
+    pts: s.pts.map((pt) => ({ x: r1(pt.x), y: r1(pt.y), p: r2(pt.p) })),
+  }));
+}
+
+function serializeDraft(pages: PadPage[], activeIdx: number): string {
+  const payload: SerializedDraftV2 = {
+    version: 2,
+    activeIdx: Math.max(0, Math.min(activeIdx, pages.length - 1)),
+    pages: pages.map((p) => ({
+      id: p.id,
+      strokes: compactStrokes(p.strokes),
+      letterhead: p.letterhead,
+      ruled: p.ruled,
+      createdAt: p.createdAt,
     })),
-  );
+  };
+  return JSON.stringify(payload);
+}
+
+function parseDraft(raw: string): { pages: PadPage[]; activeIdx: number } | null {
+  try {
+    const parsed = JSON.parse(raw);
+    // Legacy single-page format migration (Stroke[])
+    if (Array.isArray(parsed)) {
+      return {
+        activeIdx: 0,
+        pages: [
+          {
+            id: makePageId(),
+            strokes: parsed,
+            redo: [],
+            letterhead: true,
+            ruled: false,
+            createdAt: Date.now(),
+          },
+        ],
+      };
+    }
+    if (parsed && parsed.version === 2 && Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+      const pages: PadPage[] = parsed.pages.map((p: Partial<PadPage>) => ({
+        id: typeof p.id === "string" && p.id ? p.id : makePageId(),
+        strokes: Array.isArray(p.strokes) ? p.strokes : [],
+        redo: [],
+        letterhead: typeof p.letterhead === "boolean" ? p.letterhead : true,
+        ruled: typeof p.ruled === "boolean" ? p.ruled : false,
+        createdAt: typeof p.createdAt === "number" ? p.createdAt : Date.now(),
+      }));
+      const activeIdx =
+        typeof parsed.activeIdx === "number"
+          ? Math.max(0, Math.min(parsed.activeIdx, pages.length - 1))
+          : 0;
+      return { pages, activeIdx };
+    }
+  } catch {
+    /* ignore corrupt draft */
+  }
+  return null;
 }
 
 /**
@@ -60,7 +187,6 @@ function drawStroke(g: CanvasRenderingContext2D, s: Stroke) {
     return;
   }
 
-  // Draw smooth quadratic curves through midpoints
   g.beginPath();
   g.moveTo(pts[0].x, pts[0].y);
 
@@ -82,12 +208,194 @@ function drawStroke(g: CanvasRenderingContext2D, s: Stroke) {
   g.restore();
 }
 
-export function A4Pad({ id, patient, onSave }: { id: string; patient: string; onSave: (f: File, kind: string) => Promise<void> }) {
+/**
+ * Shared A4 letterhead + continuation header + ruled lines + page footer renderer.
+ * Used identically for live display, archive thumbnails, and multi-page PDF exports.
+ */
+function renderBaseLayer(
+  g: CanvasRenderingContext2D,
+  opts: {
+    letterhead: boolean;
+    ruled: boolean;
+    patient: string;
+    dateStr: string;
+    pageIdx: number;
+    totalPages: number;
+  },
+) {
+  const { letterhead, ruled, patient, dateStr, pageIdx, totalPages } = opts;
+  g.setTransform(S, 0, 0, S, 0, 0);
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, W, H);
+  let top = 40;
+
+  if (letterhead) {
+    if (pageIdx === 0) {
+      g.fillStyle = "#164B35";
+      g.font = "600 26px Georgia, serif";
+      g.fillText("Dr. Sharmistha Bhattacharyya", 48, 66);
+      g.fillStyle = "#5F6B62";
+      g.font = "13px Arial, sans-serif";
+      g.fillText("MCh Plastic Surgery (AIIMS)  |  Plastic and Aesthetic Surgery", 48, 88);
+      g.fillText("NABH-Accredited Surgical Care · Delhi & NCR  |  DMC Reg. No. 76143  |  +91 96672 07009", 48, 107);
+      g.strokeStyle = "#B99A65";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(48, 122);
+      g.lineTo(W - 48, 122);
+      g.stroke();
+      g.fillStyle = "#17231B";
+      g.font = "14px Arial, sans-serif";
+      g.fillText(`Patient: ${patient}`, 48, 148);
+      g.textAlign = "right";
+      g.fillText(`Date: ${dateStr}`, W - 48, 148);
+      g.textAlign = "left";
+      g.font = "italic 600 34px Georgia, serif";
+      g.fillStyle = "#164B35";
+      g.fillText("Rx", 48, 200);
+      top = 215;
+    } else {
+      // Compact continuation header gives generous vertical writing room on Pages 2+
+      g.fillStyle = "#164B35";
+      g.font = "600 17px Georgia, serif";
+      g.fillText("Dr. Sharmistha Bhattacharyya", 48, 52);
+      g.textAlign = "right";
+      g.fillStyle = "#5F6B62";
+      g.font = "12px Arial, sans-serif";
+      g.fillText(`Continuation Sheet  ·  Page ${pageIdx + 1} of ${totalPages}`, W - 48, 52);
+      g.textAlign = "left";
+      g.strokeStyle = "#B99A65";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(48, 64);
+      g.lineTo(W - 48, 64);
+      g.stroke();
+      g.fillStyle = "#17231B";
+      g.font = "13px Arial, sans-serif";
+      g.fillText(`Patient: ${patient}`, 48, 86);
+      g.textAlign = "right";
+      g.fillStyle = "#5F6B62";
+      g.fillText(`Date: ${dateStr}`, W - 48, 86);
+      g.textAlign = "left";
+      top = 104;
+    }
+  }
+
+  if (ruled) {
+    g.strokeStyle = "#E5ECE5";
+    g.lineWidth = 1;
+    for (let y = top + 30; y < H - 64; y += 34) {
+      g.beginPath();
+      g.moveTo(48, y);
+      g.lineTo(W - 48, y);
+      g.stroke();
+    }
+  }
+
+  // Subtle multi-page footer so printed sheets never get mixed up
+  if (totalPages > 1) {
+    g.strokeStyle = "#E5ECE5";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(48, H - 46);
+    g.lineTo(W - 48, H - 46);
+    g.stroke();
+    g.fillStyle = "#5F6B62";
+    g.font = "11px Arial, sans-serif";
+    g.fillText(`Dr. Sharmistha Bhattacharyya  ·  ${patient}  ·  ${dateStr}`, 48, H - 27);
+    g.textAlign = "right";
+    g.fillStyle = "#164B35";
+    g.font = "600 11px Arial, sans-serif";
+    g.fillText(`Page ${pageIdx + 1} of ${totalPages}`, W - 48, H - 27);
+    g.textAlign = "left";
+  }
+}
+
+function captureThumbnail(baseCanvas: HTMLCanvasElement, inkCanvas: HTMLCanvasElement): string | undefined {
+  try {
+    const t = document.createElement("canvas");
+    t.width = THUMB_W;
+    t.height = THUMB_H;
+    const g = t.getContext("2d");
+    if (!g) return undefined;
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, THUMB_W, THUMB_H);
+    g.drawImage(baseCanvas, 0, 0, THUMB_W, THUMB_H);
+    g.drawImage(inkCanvas, 0, 0, THUMB_W, THUMB_H);
+    return t.toDataURL("image/jpeg", 0.65);
+  } catch {
+    return undefined;
+  }
+}
+
+function renderOffscreenPage(
+  page: PadPage,
+  opts: { patient: string; dateStr: string; pageIdx: number; totalPages: number },
+  targetW: number,
+  targetH: number,
+): HTMLCanvasElement {
+  // Composite base and ink on separate layers so eraser strokes (destination-out)
+  // never erase the printed letterhead or ruled lines.
+  const b = document.createElement("canvas");
+  b.width = W * S;
+  b.height = H * S;
+  const bg = b.getContext("2d")!;
+  renderBaseLayer(bg, {
+    letterhead: page.letterhead,
+    ruled: page.ruled,
+    patient: opts.patient,
+    dateStr: opts.dateStr,
+    pageIdx: opts.pageIdx,
+    totalPages: opts.totalPages,
+  });
+
+  const k = document.createElement("canvas");
+  k.width = W * S;
+  k.height = H * S;
+  const kg = k.getContext("2d")!;
+  page.strokes.forEach((s) => drawStroke(kg, s));
+
+  const out = document.createElement("canvas");
+  out.width = targetW;
+  out.height = targetH;
+  const og = out.getContext("2d")!;
+  og.fillStyle = "#fff";
+  og.fillRect(0, 0, targetW, targetH);
+  og.drawImage(b, 0, 0, targetW, targetH);
+  og.drawImage(k, 0, 0, targetW, targetH);
+  return out;
+}
+
+function toMeta(pages: PadPage[]): PageMeta[] {
+  return pages.map((p) => ({
+    id: p.id,
+    strokeCount: p.strokes.length,
+    letterhead: p.letterhead,
+    ruled: p.ruled,
+    createdAt: p.createdAt,
+    thumb: p.thumb,
+  }));
+}
+
+export function A4Pad({
+  id,
+  patient,
+  onSave,
+}: {
+  id: string;
+  patient: string;
+  onSave: (f: File, kind: string) => Promise<void>;
+}) {
   const base = useRef<HTMLCanvasElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
   const inkCtx = useRef<CanvasRenderingContext2D | null>(null);
+  const dateStrRef = useRef<string>(new Date().toLocaleDateString("en-IN"));
 
-  // Drawing state refs (kept completely off the React render loop during active writing)
+  // Multi-page deck stored in refs so active Apple Pencil writing never hits React render loop
+  const pagesRef = useRef<PadPage[]>([createBlankPage(true, false)]);
+  const activeIdxRef = useRef(0);
+
+  // Active page drawing refs
   const strokes = useRef<Stroke[]>([]);
   const redo = useRef<Stroke[]>([]);
   const cur = useRef<Stroke | null>(null);
@@ -103,7 +411,7 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Stylus-first palm rejection state
+  // Tool & UI states
   const [stylusOnly, setStylusOnly] = useState(false);
   const stylusOnlyRef = useRef(false);
   stylusOnlyRef.current = stylusOnly;
@@ -112,65 +420,90 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   const toolRef = useRef<Tool>("pen");
   toolRef.current = tool;
 
-  const [color, setColor] = useState(colors[0][0]);
-  const colorRef = useRef(colors[0][0]);
+  const [color, setColor] = useState<string>(colors[0][0]);
+  const colorRef = useRef<string>(colors[0][0]);
   colorRef.current = color;
 
   const [size, setSize] = useState(3);
   const sizeRef = useRef(3);
   sizeRef.current = size;
 
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [pageMeta, setPageMeta] = useState<PageMeta[]>(() => toMeta(pagesRef.current));
   const [letterhead, setLetterhead] = useState(true);
   const [ruled, setRuled] = useState(false);
   const [n, setN] = useState({ u: 0, r: 0 });
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
   const key = `pad-draft-${id}`;
+
+  const flashMsg = useCallback((text: string) => {
+    setMsg(text);
+  }, []);
+
+  const syncActiveIntoDeck = useCallback((withThumb = false) => {
+    const idx = activeIdxRef.current;
+    const p = pagesRef.current[idx];
+    if (!p) return;
+    p.strokes = strokes.current;
+    p.redo = redo.current;
+    if (withThumb && base.current && ink.current) {
+      p.thumb = captureThumbnail(base.current, ink.current);
+    }
+  }, []);
 
   const syncNow = useCallback(() => {
     if (syncTimer.current) {
       clearTimeout(syncTimer.current);
       syncTimer.current = null;
     }
+    syncActiveIntoDeck(false);
     setN({ u: strokes.current.length, r: redo.current.length });
-  }, []);
+    setPageMeta(toMeta(pagesRef.current));
+  }, [syncActiveIntoDeck]);
 
   const scheduleSync = useCallback(() => {
     if (syncTimer.current) clearTimeout(syncTimer.current);
     syncTimer.current = setTimeout(() => {
       syncTimer.current = null;
+      syncActiveIntoDeck(false);
       setN({ u: strokes.current.length, r: redo.current.length });
+      setPageMeta(toMeta(pagesRef.current));
     }, 220);
-  }, []);
+  }, [syncActiveIntoDeck]);
 
   const flushDraftNow = useCallback(() => {
     if (draftTimer.current) {
       clearTimeout(draftTimer.current);
       draftTimer.current = null;
     }
+    syncActiveIntoDeck(false);
     try {
-      if (strokes.current.length === 0) {
+      const hasAny = pagesRef.current.length > 1 || pagesRef.current.some((p) => p.strokes.length > 0);
+      if (!hasAny) {
         localStorage.removeItem(key);
       } else {
-        localStorage.setItem(key, serializeDraft(strokes.current));
+        localStorage.setItem(key, serializeDraft(pagesRef.current, activeIdxRef.current));
       }
     } catch {
       /* ignore Safari storage quota limits */
     }
-  }, [key]);
+  }, [key, syncActiveIntoDeck]);
 
   const scheduleDraftSave = useCallback(() => {
     if (draftTimer.current) clearTimeout(draftTimer.current);
     draftTimer.current = setTimeout(() => {
       draftTimer.current = null;
+      syncActiveIntoDeck(false);
       try {
-        localStorage.setItem(key, serializeDraft(strokes.current));
+        localStorage.setItem(key, serializeDraft(pagesRef.current, activeIdxRef.current));
       } catch {
         /* ignore quota errors */
       }
     }, 1100);
-  }, [key]);
+  }, [key, syncActiveIntoDeck]);
 
   const cancelPendingBackgroundWork = useCallback(() => {
     if (draftTimer.current) {
@@ -192,50 +525,26 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     return inkCtx.current;
   }, []);
 
+  const drawBaseFor = useCallback(
+    (lh: boolean, rl: boolean, idx: number, total: number) => {
+      if (!base.current) return;
+      const g = base.current.getContext("2d");
+      if (!g) return;
+      renderBaseLayer(g, {
+        letterhead: lh,
+        ruled: rl,
+        patient,
+        dateStr: dateStrRef.current,
+        pageIdx: idx,
+        totalPages: total,
+      });
+    },
+    [patient],
+  );
+
   const drawBase = useCallback(() => {
-    if (!base.current) return;
-    const g = base.current.getContext("2d");
-    if (!g) return;
-    g.setTransform(S, 0, 0, S, 0, 0);
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, W, H);
-    let top = 40;
-    if (letterhead) {
-      g.fillStyle = "#164B35";
-      g.font = "600 26px Georgia, serif";
-      g.fillText("Dr. Sharmistha Bhattacharyya", 48, 66);
-      g.fillStyle = "#5F6B62";
-      g.font = "13px Arial, sans-serif";
-      g.fillText("MCh Plastic Surgery (AIIMS)  |  Plastic and Aesthetic Surgery", 48, 88);
-      g.fillText("NABH-Accredited Surgical Care · Delhi & NCR  |  DMC Reg. No. 76143  |  +91 96672 07009", 48, 107);
-      g.strokeStyle = "#B99A65";
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(48, 122);
-      g.lineTo(W - 48, 122);
-      g.stroke();
-      g.fillStyle = "#17231B";
-      g.font = "14px Arial, sans-serif";
-      g.fillText(`Patient: ${patient}`, 48, 148);
-      g.textAlign = "right";
-      g.fillText(`Date: ${new Date().toLocaleDateString("en-IN")}`, W - 48, 148);
-      g.textAlign = "left";
-      g.font = "italic 600 34px Georgia, serif";
-      g.fillStyle = "#164B35";
-      g.fillText("Rx", 48, 200);
-      top = 215;
-    }
-    if (ruled) {
-      g.strokeStyle = "#E5ECE5";
-      g.lineWidth = 1;
-      for (let y = top + 30; y < H - 60; y += 34) {
-        g.beginPath();
-        g.moveTo(48, y);
-        g.lineTo(W - 48, y);
-        g.stroke();
-      }
-    }
-  }, [letterhead, ruled, patient]);
+    drawBaseFor(letterhead, ruled, activeIdxRef.current, pagesRef.current.length);
+  }, [drawBaseFor, letterhead, ruled]);
 
   const redraw = useCallback(() => {
     const g = getInkCtx();
@@ -248,9 +557,10 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     strokes.current.forEach((s) => drawStroke(g, s));
   }, [getInkCtx]);
 
+  // Draw base when letterhead/ruled/page count changes
   useEffect(() => {
-    drawBase();
-  }, [drawBase]);
+    drawBaseFor(letterhead, ruled, activeIdx, pageMeta.length);
+  }, [activeIdx, drawBaseFor, letterhead, pageMeta.length, ruled]);
 
   // Re-sync ink & base buffers safely after tab wake; flush draft on hide/close
   useEffect(() => {
@@ -278,28 +588,222 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     };
   }, [cancelPendingBackgroundWork, drawBase, flushDraftNow, redraw]);
 
+  // Load saved single-page or multi-page draft
   useEffect(() => {
     try {
-      const d = localStorage.getItem(key);
-      if (d) {
-        strokes.current = JSON.parse(d);
-        redraw();
-        syncNow();
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const loaded = parseDraft(raw);
+        if (loaded) {
+          pagesRef.current = loaded.pages;
+          activeIdxRef.current = loaded.activeIdx;
+          const active = loaded.pages[loaded.activeIdx];
+          strokes.current = active.strokes;
+          redo.current = active.redo;
+          setActiveIdx(loaded.activeIdx);
+          setLetterhead(active.letterhead);
+          setRuled(active.ruled);
+          drawBaseFor(active.letterhead, active.ruled, loaded.activeIdx, loaded.pages.length);
+          redraw();
+          setN({ u: active.strokes.length, r: active.redo.length });
+          setPageMeta(toMeta(loaded.pages));
+        }
       }
     } catch {
       /* ignore corrupt draft */
     }
-  }, [key, redraw, syncNow]);
+  }, [drawBaseFor, key, redraw]);
+
+  // Switch cleanly to any page while archiving the current page snapshot
+  const switchToPage = useCallback(
+    (targetIdx: number, notice?: string) => {
+      const pages = pagesRef.current;
+      if (targetIdx < 0 || targetIdx >= pages.length) return;
+      cancelPendingBackgroundWork();
+      syncActiveIntoDeck(true);
+
+      activeIdxRef.current = targetIdx;
+      const next = pages[targetIdx];
+      strokes.current = next.strokes;
+      redo.current = next.redo;
+      cur.current = null;
+      lastDrawnIdx.current = 0;
+
+      setActiveIdx(targetIdx);
+      setLetterhead(next.letterhead);
+      setRuled(next.ruled);
+      drawBaseFor(next.letterhead, next.ruled, targetIdx, pages.length);
+      redraw();
+      setN({ u: next.strokes.length, r: next.redo.length });
+      setPageMeta(toMeta(pages));
+      flushDraftNow();
+
+      if (notice) flashMsg(notice);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: Math.min(window.scrollY, 220), behavior: "smooth" });
+      }
+    },
+    [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, redraw, syncActiveIntoDeck],
+  );
+
+  const addNewPage = useCallback(() => {
+    cancelPendingBackgroundWork();
+    // Snapshot the page the doctor just wrote on into the archive deck
+    syncActiveIntoDeck(true);
+
+    const prevNum = activeIdxRef.current + 1;
+    const prevPage = pagesRef.current[activeIdxRef.current];
+    const nextPage = createBlankPage(prevPage?.letterhead ?? true, prevPage?.ruled ?? false);
+    pagesRef.current.push(nextPage);
+    const newIdx = pagesRef.current.length - 1;
+
+    activeIdxRef.current = newIdx;
+    strokes.current = nextPage.strokes;
+    redo.current = nextPage.redo;
+    cur.current = null;
+    lastDrawnIdx.current = 0;
+
+    setActiveIdx(newIdx);
+    setLetterhead(nextPage.letterhead);
+    setRuled(nextPage.ruled);
+    drawBaseFor(nextPage.letterhead, nextPage.ruled, newIdx, pagesRef.current.length);
+    redraw();
+    setN({ u: 0, r: 0 });
+    setPageMeta(toMeta(pagesRef.current));
+    setGalleryOpen(false);
+    flushDraftNow();
+    flashMsg(`Page ${prevNum} archived · Now writing on Page ${newIdx + 1}`);
+
+    // Scroll gently back to the top of the new blank sheet on iPad
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: Math.min(window.scrollY, 160), behavior: "smooth" });
+    }
+  }, [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, redraw, syncActiveIntoDeck]);
+
+  const toggleLetterhead = useCallback(
+    (checked: boolean) => {
+      const p = pagesRef.current[activeIdxRef.current];
+      if (p) p.letterhead = checked;
+      setLetterhead(checked);
+      flushDraftNow();
+    },
+    [flushDraftNow],
+  );
+
+  const toggleRuled = useCallback(
+    (checked: boolean) => {
+      const p = pagesRef.current[activeIdxRef.current];
+      if (p) p.ruled = checked;
+      setRuled(checked);
+      flushDraftNow();
+    },
+    [flushDraftNow],
+  );
+
+  const openGallery = useCallback(() => {
+    syncActiveIntoDeck(true);
+    // Lazily populate missing thumbnails (e.g. pages restored from localStorage)
+    pagesRef.current.forEach((p, idx) => {
+      if (!p.thumb && idx !== activeIdxRef.current) {
+        const c = renderOffscreenPage(
+          p,
+          { patient, dateStr: dateStrRef.current, pageIdx: idx, totalPages: pagesRef.current.length },
+          THUMB_W,
+          THUMB_H,
+        );
+        try {
+          p.thumb = c.toDataURL("image/jpeg", 0.65);
+        } catch {}
+      }
+    });
+    setPageMeta(toMeta(pagesRef.current));
+    setGalleryOpen(true);
+  }, [patient, syncActiveIntoDeck]);
+
+  const deletePage = useCallback(
+    (idx: number) => {
+      const pages = pagesRef.current;
+      if (pages.length <= 1) return;
+      const target = pages[idx];
+      if (target.strokes.length > 0 && !confirm(`Delete Page ${idx + 1} and its handwriting?`)) {
+        return;
+      }
+      cancelPendingBackgroundWork();
+      syncActiveIntoDeck(false);
+      pages.splice(idx, 1);
+
+      const nextActive = Math.min(
+        idx < activeIdxRef.current ? activeIdxRef.current - 1 : activeIdxRef.current,
+        pages.length - 1,
+      );
+      activeIdxRef.current = nextActive;
+      const p = pages[nextActive];
+      strokes.current = p.strokes;
+      redo.current = p.redo;
+      setActiveIdx(nextActive);
+      setLetterhead(p.letterhead);
+      setRuled(p.ruled);
+      drawBaseFor(p.letterhead, p.ruled, nextActive, pages.length);
+      redraw();
+      setN({ u: p.strokes.length, r: p.redo.length });
+      setPageMeta(toMeta(pages));
+      flushDraftNow();
+      flashMsg(`Page ${idx + 1} removed. ${pages.length} page${pages.length === 1 ? "" : "s"} remaining.`);
+    },
+    [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, redraw, syncActiveIntoDeck],
+  );
+
+  const movePage = useCallback(
+    (fromIdx: number, delta: -1 | 1) => {
+      const pages = pagesRef.current;
+      const toIdx = fromIdx + delta;
+      if (toIdx < 0 || toIdx >= pages.length) return;
+      syncActiveIntoDeck(true);
+      const [moved] = pages.splice(fromIdx, 1);
+      pages.splice(toIdx, 0, moved);
+
+      let nextActive = activeIdxRef.current;
+      if (activeIdxRef.current === fromIdx) nextActive = toIdx;
+      else if (activeIdxRef.current === toIdx) nextActive = fromIdx;
+
+      activeIdxRef.current = nextActive;
+      // Refresh thumbnails for swapped pages so Page 1/2 headers stay accurate in the drawer
+      [fromIdx, toIdx].forEach((i) => {
+        const pg = pages[i];
+        if (pg) {
+          const c = renderOffscreenPage(
+            pg,
+            { patient, dateStr: dateStrRef.current, pageIdx: i, totalPages: pages.length },
+            THUMB_W,
+            THUMB_H,
+          );
+          try {
+            pg.thumb = c.toDataURL("image/jpeg", 0.65);
+          } catch {
+            pg.thumb = undefined;
+          }
+        }
+      });
+      setActiveIdx(nextActive);
+      drawBaseFor(letterhead, ruled, nextActive, pages.length);
+      setPageMeta(toMeta(pages));
+      flushDraftNow();
+    },
+    [drawBaseFor, flushDraftNow, letterhead, patient, ruled, syncActiveIntoDeck],
+  );
 
   // Coordinate mapping from screen pixels to logical 794x1123 A4 units
-  const at = useCallback((e: { clientX: number; clientY: number; pointerType?: string; pressure?: number }, r: DOMRect): Pt => {
-    const p = e.pointerType === "pen" ? (e.pressure && e.pressure > 0 ? e.pressure : 0.5) : 0.5;
-    return {
-      x: ((e.clientX - r.left) * W) / r.width,
-      y: ((e.clientY - r.top) * H) / r.height,
-      p,
-    };
-  }, []);
+  const at = useCallback(
+    (e: { clientX: number; clientY: number; pointerType?: string; pressure?: number }, r: DOMRect): Pt => {
+      const p = e.pointerType === "pen" ? (e.pressure && e.pressure > 0 ? e.pressure : 0.5) : 0.5;
+      return {
+        x: ((e.clientX - r.left) * W) / r.width,
+        y: ((e.clientY - r.top) * H) / r.height,
+        p,
+      };
+    },
+    [],
+  );
 
   /**
    * High-Performance Real-Time Incremental Renderer
@@ -406,7 +910,6 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
       redo.current = [];
     };
 
-    // Tell iPadOS Safari immediately on touchstart/touchmove not to delay for tap/callout/Scribble gestures
     const onTouchBlock = (e: TouchEvent) => {
       if (toolRef.current !== "hand" && e.cancelable) {
         e.preventDefault();
@@ -421,8 +924,6 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
 
       if (isPen) {
         lastPenAt.current = now;
-        // If an earlier accidental touch or stale pen stroke never closed cleanly, isolate immediately
-        // without blocking on a full-canvas redraw().
         if (activePointerId.current !== null) {
           if (activePointerType.current === "pen" && cur.current) {
             commitStrokeFast(cur.current, getInkCtx());
@@ -433,11 +934,9 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
           lastDrawnIdx.current = 0;
         }
       } else if (e.pointerType === "touch") {
-        // Explicit Stylus Lock OR automatic palm cooldown right while writing with Apple Pencil
         if (stylusOnlyRef.current || now - lastPenAt.current < PALM_COOLDOWN_MS) {
           return;
         }
-        // Ignore broad resting palm touches (> 22 CSS px contact area) automatically
         if ((e.width && e.width > 22) || (e.height && e.height > 22)) {
           return;
         }
@@ -451,13 +950,11 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
       if (e.cancelable) e.preventDefault();
       e.stopPropagation();
 
-      // Defer background React state / localStorage writes while the doctor is actively mid-word
       cancelPendingBackgroundWork();
 
       activePointerId.current = e.pointerId;
       activePointerType.current = e.pointerType;
 
-      // Refresh rect once on pointerdown instead of querying layout on every move event
       const r = canvas.getBoundingClientRect();
       cachedRect.current = r;
       const pt = at(e, r);
@@ -472,7 +969,6 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
 
       const g = getInkCtx();
       if (g) {
-        // Immediate sub-frame dot at touch/pencil impact
         g.save();
         g.setTransform(S, 0, 0, S, 0, 0);
         g.lineCap = "round";
@@ -552,7 +1048,6 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
         return;
       }
 
-      // Include the final pointerup coordinate (critical for ultra-fast strokes like the top bar of 'T'!)
       const r = getRect();
       if (r && r.width > 0) {
         appendCoalescedPoints(e, s, r);
@@ -566,7 +1061,6 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
       commitStrokeFast(s, getInkCtx());
       lastDrawnIdx.current = 0;
 
-      // Defer UI button counter update & JSON persistence so the next stroke starts in microseconds
       scheduleSync();
       scheduleDraftSave();
     };
@@ -627,20 +1121,24 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   }, [cancelPendingBackgroundWork, redraw, scheduleDraftSave, syncNow]);
 
   const clear = useCallback(() => {
-    if (!strokes.current.length || !confirm("Clear everything you wrote on this page?")) return;
+    if (!strokes.current.length || !confirm(`Clear everything written on Page ${activeIdxRef.current + 1}?`)) return;
     cancelPendingBackgroundWork();
     strokes.current = [];
     redo.current = [];
+    const p = pagesRef.current[activeIdxRef.current];
+    if (p) p.thumb = undefined;
     redraw();
     syncNow();
-    try {
-      localStorage.removeItem(key);
-    } catch {}
-  }, [cancelPendingBackgroundWork, key, redraw, syncNow]);
+    flushDraftNow();
+  }, [cancelPendingBackgroundWork, flushDraftNow, redraw, syncNow]);
 
-  // Keyboard shortcut listener (Ctrl+Z / Cmd+Z)
+  // Keyboard shortcut listener (Ctrl+Z / Cmd+Z) and Escape to close pages drawer
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && galleryOpen) {
+        setGalleryOpen(false);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         e.shiftKey ? redoFn() : undo();
@@ -648,20 +1146,43 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [undo, redoFn]);
+  }, [galleryOpen, undo, redoFn]);
+
+  // Lock background scroll on iPad while pages drawer is open
+  useEffect(() => {
+    if (!galleryOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [galleryOpen]);
 
   async function makePdf() {
     flushDraftNow();
-    const c = document.createElement("canvas");
-    c.width = W * S;
-    c.height = H * S;
-    const g = c.getContext("2d")!;
-    g.drawImage(base.current!, 0, 0);
-    g.drawImage(ink.current!, 0, 0);
+    const nonEmpty = pagesRef.current.filter((p) => p.strokes.length > 0);
+    const toExport = nonEmpty.length > 0 ? nonEmpty : [pagesRef.current[0]];
+
     const { jsPDF } = await import("jspdf");
     const pdf = new jsPDF({ unit: "mm", format: "a4" });
-    pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
-    return pdf;
+
+    for (let i = 0; i < toExport.length; i++) {
+      if (i > 0) pdf.addPage();
+      const sheet = renderOffscreenPage(
+        toExport[i],
+        {
+          patient,
+          dateStr: dateStrRef.current,
+          pageIdx: i,
+          totalPages: toExport.length,
+        },
+        W * S,
+        H * S,
+      );
+      pdf.addImage(sheet.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+    }
+
+    return { pdf, count: toExport.length };
   }
 
   const fname = `prescription-${patient.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -669,7 +1190,9 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
   async function download() {
     setBusy(true);
     try {
-      (await makePdf()).save(fname);
+      const { pdf, count } = await makePdf();
+      pdf.save(fname);
+      flashMsg(`Downloaded ${count}-page PDF.`);
     } finally {
       setBusy(false);
     }
@@ -679,32 +1202,50 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
     setBusy(true);
     setMsg("");
     try {
-      const blob = (await makePdf()).output("blob");
+      const { pdf, count } = await makePdf();
+      const blob = pdf.output("blob");
       await onSave(new File([blob], fname, { type: "application/pdf" }), "A4 pad PDF");
-      setMsg("Saved to this visit.");
+      flashMsg(count > 1 ? `Saved ${count}-page prescription to this visit.` : "Saved to this visit.");
     } catch (e) {
-      setMsg((e as Error).message);
+      flashMsg((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+
+  const totalPages = pageMeta.length;
+  const writtenCount = pageMeta.filter((p) => p.strokeCount > 0).length;
 
   const tb = (on: boolean) =>
     `grid size-11 place-items-center rounded-xl border ${on ? "border-p-primary bg-p-primary text-white shadow-sm" : "border-p-border bg-white text-p-text hover:bg-p-surface"} disabled:opacity-40 transition-colors`;
 
   return (
     <div className="min-w-0">
-      <div className="glass sticky top-[4.6rem] z-10 mb-3 flex flex-wrap items-center gap-1.5 sm:gap-2 p-2.5 sm:p-3 lg:top-3" role="toolbar" aria-label="Writing tools">
-        <button
-          className={tb(tool === "pen")}
-          aria-pressed={tool === "pen"}
-          aria-label="Pen"
-          onClick={() => setTool("pen")}
-        >
+      {/* ── Sticky Writing Toolbar (44px+ iPad touch targets) ── */}
+      <div
+        className="glass sticky top-[4.6rem] z-10 mb-3 flex flex-wrap items-center gap-1.5 sm:gap-2 p-2.5 sm:p-3 lg:top-3"
+        role="toolbar"
+        aria-label="Writing tools"
+      >
+        <button className={tb(tool === "pen")} aria-pressed={tool === "pen"} aria-label="Pen" onClick={() => setTool("pen")}>
           <Pen size={18} />
         </button>
-        <button className={tb(tool === "eraser")} aria-pressed={tool === "eraser"} aria-label="Eraser" onClick={() => setTool("eraser")}><Eraser size={18} /></button>
-        <button className={tb(tool === "hand")} aria-pressed={tool === "hand"} aria-label="Scroll and zoom (no drawing)" onClick={() => setTool("hand")}><Hand size={18} /></button>
+        <button
+          className={tb(tool === "eraser")}
+          aria-pressed={tool === "eraser"}
+          aria-label="Eraser"
+          onClick={() => setTool("eraser")}
+        >
+          <Eraser size={18} />
+        </button>
+        <button
+          className={tb(tool === "hand")}
+          aria-pressed={tool === "hand"}
+          aria-label="Scroll and zoom (no drawing)"
+          onClick={() => setTool("hand")}
+        >
+          <Hand size={18} />
+        </button>
 
         {/* Stylus / Touch Palm Rejection Toggle */}
         <button
@@ -717,12 +1258,16 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
           }`}
           title={stylusOnly ? "Stylus-only active: Resting palm will not draw" : "All inputs active: Touch and stylus both draw"}
         >
-          {stylusOnly ? <ShieldCheck size={16} className="text-emerald-700 shrink-0" /> : <Touchpad size={16} className="shrink-0" />}
+          {stylusOnly ? (
+            <ShieldCheck size={16} className="text-emerald-700 shrink-0" />
+          ) : (
+            <Touchpad size={16} className="shrink-0" />
+          )}
           <span className="sm:hidden">{stylusOnly ? "Stylus Only" : "Touch + Pen"}</span>
-          <span className="hidden sm:inline">{stylusOnly ? "Stylus Locked (Palm Protected)" : "Stylus & Touch Active"}</span>
+          <span className="hidden sm:inline">{stylusOnly ? "Stylus Locked" : "Stylus & Touch"}</span>
         </button>
 
-        <span className="hidden sm:block mx-1 h-6 w-px bg-p-border" />
+        <span className="hidden sm:block mx-0.5 h-6 w-px bg-p-border" />
         {colors.map(([c, name]) => (
           <button
             key={c}
@@ -739,39 +1284,182 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
         ))}
         <label className="flex items-center gap-1.5 px-1 text-xs text-p-muted">
           <span className="hidden sm:inline">Size</span>
-          <input type="range" min={1} max={8} value={size} onChange={(e) => setSize(+e.target.value)} aria-label="Stroke width" className="w-16 sm:w-20 accent-p-primary" />
+          <input
+            type="range"
+            min={1}
+            max={8}
+            value={size}
+            onChange={(e) => setSize(+e.target.value)}
+            aria-label="Stroke width"
+            className="w-16 sm:w-20 accent-p-primary"
+          />
         </label>
-        <span className="hidden sm:block mx-1 h-6 w-px bg-p-border" />
-        <button className={tb(false)} aria-label="Undo" disabled={!n.u} onClick={undo}><Undo2 size={18} /></button>
-        <button className={tb(false)} aria-label="Redo" disabled={!n.r} onClick={redoFn}><Redo2 size={18} /></button>
-        <button className={tb(false)} aria-label="Clear page" disabled={!n.u} onClick={clear}><Trash2 size={18} /></button>
-        <label className="flex min-h-10 sm:min-h-11 cursor-pointer items-center gap-1.5 px-1.5 sm:px-2 text-xs">
-          <input type="checkbox" checked={letterhead} onChange={(e) => setLetterhead(e.target.checked)} className="rounded accent-p-primary" />
+        <span className="hidden sm:block mx-0.5 h-6 w-px bg-p-border" />
+        <button className={tb(false)} aria-label="Undo" disabled={!n.u} onClick={undo}>
+          <Undo2 size={18} />
+        </button>
+        <button className={tb(false)} aria-label="Redo" disabled={!n.r} onClick={redoFn}>
+          <Redo2 size={18} />
+        </button>
+        <button className={tb(false)} aria-label="Clear current page" disabled={!n.u} onClick={clear}>
+          <Trash2 size={18} />
+        </button>
+
+        {/* Quick Add Page right in the sticky toolbar so it's reachable mid-page on iPad */}
+        <button
+          type="button"
+          onClick={addNewPage}
+          className="flex min-h-11 items-center gap-1.5 rounded-xl border border-p-primary/30 bg-p-mint px-3 text-xs font-semibold text-p-primary hover:bg-p-primary hover:text-white transition-colors"
+          title="Archive current page and start a new blank page"
+        >
+          <FilePlus2 size={16} className="shrink-0" />
+          <span className="hidden sm:inline">+ Page</span>
+        </button>
+
+        <label className="flex min-h-10 sm:min-h-11 cursor-pointer items-center gap-1.5 px-1.5 text-xs">
+          <input
+            type="checkbox"
+            checked={letterhead}
+            onChange={(e) => toggleLetterhead(e.target.checked)}
+            className="rounded accent-p-primary"
+          />
           Letterhead
         </label>
-        <label className="flex min-h-10 sm:min-h-11 cursor-pointer items-center gap-1.5 px-1.5 sm:px-2 text-xs">
-          <input type="checkbox" checked={ruled} onChange={(e) => setRuled(e.target.checked)} className="rounded accent-p-primary" />
+        <label className="flex min-h-10 sm:min-h-11 cursor-pointer items-center gap-1.5 px-1.5 text-xs">
+          <input
+            type="checkbox"
+            checked={ruled}
+            onChange={(e) => toggleRuled(e.target.checked)}
+            className="rounded accent-p-primary"
+          />
           Lines
         </label>
+
         <div className="grid grid-cols-2 w-full sm:w-auto sm:flex sm:ml-auto gap-2 pt-1 sm:pt-0">
-          <button className="p-btn p-btn-ghost text-xs sm:text-sm" onClick={download} disabled={busy}><FileDown size={16} aria-hidden />PDF</button>
-          <button className="p-btn text-xs sm:text-sm" onClick={save} disabled={busy}><Save size={16} aria-hidden />Save to visit</button>
+          <button className="p-btn p-btn-ghost text-xs sm:text-sm" onClick={download} disabled={busy}>
+            <FileDown size={16} aria-hidden />
+            {writtenCount > 1 ? `PDF (${writtenCount}p)` : "PDF"}
+          </button>
+          <button className="p-btn text-xs sm:text-sm" onClick={save} disabled={busy}>
+            <Save size={16} aria-hidden />
+            {writtenCount > 1 ? `Save (${writtenCount}p)` : "Save to visit"}
+          </button>
+        </div>
+      </div>
+
+      {/* ── iPad-Friendly Page Bar (Archive / Switch / Add Page) ── */}
+      <div className="mx-auto mb-3 flex max-w-[794px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-p-border bg-white/90 px-2.5 py-2 shadow-sm">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => switchToPage(activeIdx - 1)}
+            disabled={activeIdx === 0}
+            aria-label="Previous page"
+            className="grid size-10 place-items-center rounded-xl border border-p-border bg-white text-p-text disabled:opacity-35 hover:bg-p-mint transition-colors"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <span className="min-w-[6.2rem] text-center text-xs sm:text-sm font-semibold text-p-primary tabular-nums">
+            Page {activeIdx + 1} of {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => switchToPage(activeIdx + 1)}
+            disabled={activeIdx >= totalPages - 1}
+            aria-label="Next page"
+            className="grid size-10 place-items-center rounded-xl border border-p-border bg-white text-p-text disabled:opacity-35 hover:bg-p-mint transition-colors"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+
+        {/* Quick page jumper pills when multi-page */}
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5" role="tablist" aria-label="Jump to page">
+            {pageMeta.map((p, idx) => {
+              const isAct = idx === activeIdx;
+              const hasInk = p.strokeCount > 0;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isAct}
+                  onClick={() => switchToPage(idx)}
+                  className={`relative flex min-h-10 min-w-10 items-center justify-center rounded-xl px-2.5 text-xs font-semibold transition-all ${
+                    isAct
+                      ? "bg-p-primary text-white shadow-sm"
+                      : "border border-p-border bg-white text-p-text hover:bg-p-mint"
+                  }`}
+                >
+                  P{idx + 1}
+                  {hasInk && !isAct && (
+                    <span
+                      className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-emerald-600"
+                      aria-label="Has handwriting"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 ml-auto">
+          <button
+            type="button"
+            onClick={openGallery}
+            className="flex min-h-10 items-center gap-1.5 rounded-xl border border-p-border bg-white px-3 text-xs font-semibold text-p-text hover:border-p-primary/40 hover:bg-p-mint transition-colors"
+          >
+            <Layers size={15} className="shrink-0" />
+            <span>Pages ({totalPages})</span>
+          </button>
+          <button
+            type="button"
+            onClick={addNewPage}
+            className="flex min-h-10 items-center gap-1.5 rounded-xl bg-p-primary px-3.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
+          >
+            <FilePlus2 size={15} className="shrink-0" />
+            <span>Add page</span>
+          </button>
         </div>
       </div>
 
       {/* Touch-friendly mode hint on phone/tablet */}
       {tool !== "hand" && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-p-border bg-white/80 px-3 py-2 text-xs text-p-muted lg:hidden">
-          <span>Tap <strong>Hand</strong> icon whenever you want to scroll down on phone or tablet.</span>
-          <button type="button" onClick={() => setTool("hand")} className="shrink-0 rounded-lg border border-p-border bg-p-mint px-2.5 py-1 font-semibold text-p-primary">
+        <div className="mx-auto mb-3 flex max-w-[794px] items-center justify-between gap-2 rounded-xl border border-p-border bg-white/80 px-3 py-2 text-xs text-p-muted lg:hidden">
+          <span>
+            Tap <strong>Hand</strong> icon whenever you want to scroll down on iPad or phone.
+          </span>
+          <button
+            type="button"
+            onClick={() => setTool("hand")}
+            className="shrink-0 rounded-lg border border-p-border bg-p-mint px-2.5 py-1.5 font-semibold text-p-primary"
+          >
             Switch to Hand
           </button>
         </div>
       )}
 
-      {msg && <p role="status" className="mb-3 text-sm text-p-muted">{msg}</p>}
-      <div className="pad-scroll mx-auto max-w-[794px] overflow-hidden rounded-lg bg-white shadow-[0_8px_30px_rgba(22,75,53,.15)]" style={{ isolation: "isolate" }}>
-        <div className="relative w-full select-none bg-white" style={{ aspectRatio: `${W} / ${H}`, WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
+      {msg && (
+        <p
+          role="status"
+          className="mx-auto mb-3 flex max-w-[794px] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2 text-xs sm:text-sm font-medium text-emerald-900"
+        >
+          <Check size={15} className="shrink-0 text-emerald-700" />
+          <span>{msg}</span>
+        </p>
+      )}
+
+      {/* ── Active A4 Sheet ── */}
+      <div
+        className="pad-scroll mx-auto max-w-[794px] overflow-hidden rounded-lg bg-white shadow-[0_8px_30px_rgba(22,75,53,.15)]"
+        style={{ isolation: "isolate" }}
+      >
+        <div
+          className="relative w-full select-none bg-white"
+          style={{ aspectRatio: `${W} / ${H}`, WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
+        >
           <canvas ref={base} width={W * S} height={H * S} className="absolute inset-0 size-full pointer-events-none" />
           <canvas
             ref={ink}
@@ -789,6 +1477,176 @@ export function A4Pad({ id, patient, onSave }: { id: string; patient: string; on
           />
         </div>
       </div>
+
+      {/* ── Bottom-of-Page Quick Continue Button (saves scrolling up on iPad) ── */}
+      <div className="mx-auto mt-4 flex max-w-[794px] flex-wrap items-center justify-center gap-3 pb-4">
+        <button
+          type="button"
+          onClick={addNewPage}
+          className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-dashed border-p-primary/40 bg-white/90 px-6 text-sm font-semibold text-p-primary shadow-sm hover:border-p-primary hover:bg-p-mint transition-all"
+        >
+          <FilePlus2 size={18} />
+          <span>Archive Page {activeIdx + 1} &amp; Add Page {totalPages + 1}</span>
+        </button>
+        {totalPages > 1 && (
+          <button
+            type="button"
+            onClick={openGallery}
+            className="flex min-h-12 items-center gap-2 rounded-2xl border border-p-border bg-white px-5 text-sm font-semibold text-p-text hover:bg-p-mint transition-colors"
+          >
+            <Layers size={17} />
+            <span>View all {totalPages} pages</span>
+          </button>
+        )}
+      </div>
+
+      {/* ── All Pages / Archived Sheets Modal Drawer (iPad Optimized) ── */}
+      {galleryOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="All prescription pages"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 cursor-default"
+            aria-label="Close pages drawer"
+            onClick={() => setGalleryOpen(false)}
+          />
+          <div className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f7faf6] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-p-border bg-white px-5 py-4">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-p-primary">
+                  Visit Pages ({totalPages})
+                </h2>
+                <p className="text-xs text-p-muted">
+                  Tap any page to review or continue writing. All written pages combine into one PDF.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                aria-label="Close"
+                className="grid size-11 place-items-center rounded-xl border border-p-border bg-white text-p-text hover:bg-p-mint"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid flex-1 grid-cols-2 gap-4 overflow-y-auto p-4 sm:grid-cols-3 sm:p-6">
+              {pageMeta.map((p, idx) => {
+                const isAct = idx === activeIdx;
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-all ${
+                      isAct ? "border-p-primary ring-2 ring-p-primary/20" : "border-p-border hover:border-p-primary/40"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        switchToPage(idx);
+                        setGalleryOpen(false);
+                      }}
+                      className="group relative aspect-[794/1123] w-full overflow-hidden bg-white text-left"
+                    >
+                      {p.thumb ? (
+                        <img
+                          src={p.thumb}
+                          alt={`Preview of Page ${idx + 1}`}
+                          className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                        />
+                      ) : (
+                        <div className="grid size-full place-items-center text-xs text-p-muted">Blank page</div>
+                      )}
+                      <span
+                        className={`absolute left-2 top-2 rounded-lg px-2 py-1 text-[11px] font-semibold shadow-sm ${
+                          isAct ? "bg-p-primary text-white" : "bg-black/65 text-white"
+                        }`}
+                      >
+                        {isAct ? `Page ${idx + 1} · Active` : `Page ${idx + 1}`}
+                      </span>
+                      {p.strokeCount === 0 && (
+                        <span className="absolute bottom-2 left-2 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-p-muted border border-p-border">
+                          Empty
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-between gap-1 border-t border-p-border bg-white p-1.5">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => movePage(idx, -1)}
+                          disabled={idx === 0}
+                          aria-label={`Move Page ${idx + 1} earlier`}
+                          className="grid size-9 place-items-center rounded-lg border border-p-border text-p-text disabled:opacity-30 hover:bg-p-mint"
+                        >
+                          <ArrowLeft size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => movePage(idx, 1)}
+                          disabled={idx === totalPages - 1}
+                          aria-label={`Move Page ${idx + 1} later`}
+                          className="grid size-9 place-items-center rounded-lg border border-p-border text-p-text disabled:opacity-30 hover:bg-p-mint"
+                        >
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => deletePage(idx)}
+                        disabled={totalPages <= 1}
+                        aria-label={`Delete Page ${idx + 1}`}
+                        className="grid size-9 place-items-center rounded-lg border border-rose-200 text-rose-700 disabled:opacity-30 hover:bg-rose-50"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Add new page tile right inside the archive grid */}
+              <button
+                type="button"
+                onClick={addNewPage}
+                className="flex aspect-[794/1123] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-p-primary/40 bg-white/70 p-4 text-center text-p-primary hover:border-p-primary hover:bg-p-mint transition-all"
+              >
+                <FilePlus2 size={30} />
+                <span className="text-sm font-semibold">Add Page {totalPages + 1}</span>
+                <span className="text-[11px] text-p-muted">Archives current sheet automatically</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-p-border bg-white px-5 py-3">
+              <span className="text-xs text-p-muted">
+                {writtenCount} of {totalPages} page{totalPages === 1 ? "" : "s"} contain writing/sketches.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGalleryOpen(false)}
+                  className="p-btn p-btn-ghost !min-h-10 text-xs sm:text-sm"
+                >
+                  Done
+                </button>
+                <button
+                  type="button"
+                  onClick={addNewPage}
+                  className="p-btn !min-h-10 text-xs sm:text-sm"
+                >
+                  <FilePlus2 size={15} />
+                  Add Page {totalPages + 1}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
