@@ -7,7 +7,15 @@ const SnapshotSchema = z.object({
   patientId: z.string().min(1).max(120),
   appointmentId: z.string().max(120).nullable().optional(),
   snapshot: z.object({
-    notes: z.string().max(1500).optional(),
+    mode: z.enum(["rx", "discharge"]).optional(),
+    notes: z.string().max(4000).optional(),
+    hpi: z.string().max(4000).optional(),
+    pastHistory: z.string().max(3000).optional(),
+    familyHistory: z.string().max(3000).optional(),
+    allergy: z.string().max(1500).optional(),
+    ongoingMedication: z.string().max(3000).optional(),
+    examination: z.string().max(4000).optional(),
+    procedurePlan: z.string().max(3000).optional(),
     service: z.string().max(200).optional(),
     medicines: z.array(
       z.object({
@@ -15,7 +23,7 @@ const SnapshotSchema = z.object({
         dose: z.string().max(80),
         freq: z.string().max(80),
         days: z.string().max(80),
-        timing: z.string().max(120).optional(),
+        timing: z.string().max(160).optional(),
       })
     ),
     investigations: z.array(
@@ -28,7 +36,13 @@ const SnapshotSchema = z.object({
     dayOfSurgery: z.string().max(4000).optional(),
     afterDischarge: z.string().max(4000).optional(),
     advice: z.string().max(4000).optional(),
-    followUp: z.string().max(240).optional(),
+    followUp: z.string().max(300).optional(),
+    dateOfSurgery: z.string().max(40).optional(),
+    dateOfDischarge: z.string().max(40).optional(),
+    procedurePerformed: z.string().max(300).optional(),
+    dischargeAdvice: z.string().max(4000).optional(),
+    careAdvice: z.string().max(4000).optional(),
+    medicationAdvice: z.string().max(4000).optional(),
   }),
 });
 

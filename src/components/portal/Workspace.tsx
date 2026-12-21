@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Camera, PenLine, FileText } from "lucide-react";
+import { Camera, PenLine, FileText, FileCheck2 } from "lucide-react";
 import { A4Pad } from "./A4Pad";
 import { TypedRx, type SavedRxData } from "./TypedRx";
 import { call, compressImage, DocActions } from "./Actions";
@@ -9,8 +9,18 @@ import type { ClinicalCatalog } from "@/lib/clinical-templates";
 
 type Appt = { id: string; patient: string; patientId: string; service: string; mode: string; when: string; status: string; meetLink: string | null };
 type Doc = { id: string; name: string; kind: string; at: string; local?: boolean };
-const KIND: Record<string, string> = { "A4 pad PDF": "prescription_pad", "Photo of handwritten prescription": "prescription_photo", "Typed prescription": "prescription_typed" };
-const tabs = [["pad", "A4 writing pad", PenLine], ["photo", "Upload photo", Camera], ["typed", "Type prescription", FileText]] as const;
+const KIND: Record<string, string> = {
+  "A4 pad PDF": "prescription_pad",
+  "Photo of handwritten prescription": "prescription_photo",
+  "Typed prescription": "prescription_typed",
+  "OT discharge summary": "prescription_typed",
+};
+const tabs = [
+  ["pad", "A4 writing pad", PenLine],
+  ["photo", "Upload photo", Camera],
+  ["typed", "Type prescription", FileText],
+  ["discharge", "OT / Discharge", FileCheck2],
+] as const;
 
 export function Workspace({
   appt,
@@ -62,7 +72,7 @@ export function Workspace({
           {done && <span role="status" className="text-xs text-p-muted">{done}</span>}
         </div>
       </div>
-      <div role="tablist" aria-label="Consultation tools" className="mb-5 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+      <div role="tablist" aria-label="Consultation tools" className="mb-5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
         {tabs.map(([k, label, I]) => (
           <button
             key={k}
@@ -80,8 +90,10 @@ export function Workspace({
         <div role="tabpanel" className="min-w-0">
           {tab === "pad" && <A4Pad id={appt.id} patient={appt.patient} onSave={save} />}
           {tab === "photo" && <PhotoUpload onSave={save} />}
-          {tab === "typed" && (
+          {(tab === "typed" || tab === "discharge") && (
             <TypedRx
+              mode={tab === "discharge" ? "discharge" : "rx"}
+              onModeChange={(m) => setTab(m === "discharge" ? "discharge" : "typed")}
               patient={appt.patient}
               patientId={appt.patientId}
               appointmentId={appt.id}

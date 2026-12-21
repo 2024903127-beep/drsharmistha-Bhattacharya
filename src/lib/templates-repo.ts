@@ -22,7 +22,15 @@ export type RxInvestigationEntry = {
 };
 
 export type RxSnapshot = {
+  mode?: "rx" | "discharge";
   notes?: string;
+  hpi?: string;
+  pastHistory?: string;
+  familyHistory?: string;
+  allergy?: string;
+  ongoingMedication?: string;
+  examination?: string;
+  procedurePlan?: string;
   medicines: RxMedicineEntry[];
   investigations: RxInvestigationEntry[];
   beforeSurgery?: string;
@@ -30,6 +38,12 @@ export type RxSnapshot = {
   afterDischarge?: string;
   advice?: string;
   followUp?: string;
+  dateOfSurgery?: string;
+  dateOfDischarge?: string;
+  procedurePerformed?: string;
+  dischargeAdvice?: string;
+  careAdvice?: string;
+  medicationAdvice?: string;
   savedAt?: string;
   service?: string;
 };

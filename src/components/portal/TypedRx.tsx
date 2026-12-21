@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect, type TextareaHTMLAttributes } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -18,6 +18,10 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  AlertTriangle,
+  Stethoscope,
+  FileCheck2,
+  Calendar,
 } from "lucide-react";
 import {
   ADVICE_PHASE_LABELS,
@@ -28,6 +32,8 @@ import {
   type MedicineTemplate,
   type RxPreset,
 } from "@/lib/clinical-templates";
+
+export type RxDocMode = "rx" | "discharge";
 
 export type RxMedicineRow = {
   drug: string;
@@ -44,7 +50,15 @@ export type SelectedInvestigation = {
 };
 
 export type SavedRxData = {
+  mode?: RxDocMode;
   notes?: string;
+  hpi?: string;
+  pastHistory?: string;
+  familyHistory?: string;
+  allergy?: string;
+  ongoingMedication?: string;
+  examination?: string;
+  procedurePlan?: string;
   medicines: { name: string; dose: string; freq: string; days: string; timing?: string }[];
   investigations: { name: string; bodyPart?: string }[];
   beforeSurgery?: string;
@@ -52,10 +66,18 @@ export type SavedRxData = {
   afterDischarge?: string;
   advice?: string;
   followUp?: string;
+  dateOfSurgery?: string;
+  dateOfDischarge?: string;
+  procedurePerformed?: string;
+  dischargeAdvice?: string;
+  careAdvice?: string;
+  medicationAdvice?: string;
   savedAt?: string;
 };
 
 type Props = {
+  mode?: RxDocMode;
+  onModeChange?: (mode: RxDocMode) => void;
   patient: string;
   patientId: string;
   appointmentId: string;
@@ -78,7 +100,56 @@ const QUICK_FOLLOWUPS = [
 
 const EMPTY_ROW: RxMedicineRow = { drug: "", dose: "", freq: "", days: "", timing: "" };
 
+/**
+ * Auto-expanding textarea that grows vertically with Enter / wrapped text
+ * so doctors can read and format full clinical paragraphs cleanly on iPad & desktop.
+ */
+function AutoTextarea({
+  value,
+  onChange,
+  minRows = 2,
+  className = "",
+  ...rest
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "rows"> & {
+  value: string;
+  minRows?: number;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={minRows}
+      value={value}
+      onChange={(e) => {
+        const el = e.currentTarget;
+        el.style.height = "auto";
+        el.style.height = `${el.scrollHeight}px`;
+        onChange?.(e);
+      }}
+      className={`p-input resize-y overflow-hidden whitespace-pre-wrap leading-relaxed ${className}`}
+      {...rest}
+    />
+  );
+}
+
+function formatDisplayDate(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 export function TypedRx({
+  mode: controlledMode,
+  onModeChange,
   patient,
   patientId,
   appointmentId,
@@ -89,9 +160,26 @@ export function TypedRx({
   onSave,
 }: Props) {
   const [catalog, setCatalog] = useState<ClinicalCatalog>(initialCatalog);
+  const [internalMode, setInternalMode] = useState<RxDocMode>(controlledMode ?? "rx");
+  const mode = controlledMode ?? internalMode;
 
-  // Rx Form State
+  const switchMode = (next: RxDocMode) => {
+    setInternalMode(next);
+    onModeChange?.(next);
+  };
+
+  // OPD Clinical History & Assessment State
   const [notes, setNotes] = useState("");
+  const [hpi, setHpi] = useState("");
+  const [pastHistory, setPastHistory] = useState("");
+  const [familyHistory, setFamilyHistory] = useState("");
+  const [allergy, setAllergy] = useState("");
+  const [ongoingMedication, setOngoingMedication] = useState("");
+  const [examination, setExamination] = useState("");
+  const [procedurePlan, setProcedurePlan] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(true);
+
+  // Medicines, Investigations & Procedure Care State
   const [rows, setRows] = useState<RxMedicineRow[]>([{ ...EMPTY_ROW }]);
   const [investigations, setInvestigations] = useState<SelectedInvestigation[]>([]);
   const [beforeSurgery, setBeforeSurgery] = useState("");
@@ -99,6 +187,14 @@ export function TypedRx({
   const [afterDischarge, setAfterDischarge] = useState("");
   const [advice, setAdvice] = useState("");
   const [followUp, setFollowUp] = useState("");
+
+  // OT Discharge Summary Template State
+  const [dateOfSurgery, setDateOfSurgery] = useState("");
+  const [dateOfDischarge, setDateOfDischarge] = useState(() => new Date().toISOString().slice(0, 10));
+  const [procedurePerformed, setProcedurePerformed] = useState("");
+  const [dischargeAdvice, setDischargeAdvice] = useState("");
+  const [careAdvice, setCareAdvice] = useState("");
+  const [medicationAdvice, setMedicationAdvice] = useState("");
 
   // Interactive UI controls
   const [medSearch, setMedSearch] = useState("");
@@ -115,16 +211,19 @@ export function TypedRx({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
+  const filledHistoryCount = [hpi, pastHistory, familyHistory, allergy, ongoingMedication, examination, procedurePlan].filter(
+    (s) => s.trim().length > 0,
+  ).length;
+
   // Filtered medicine autocomplete results
   const medResults = useMemo(() => {
     const q = medSearch.trim().toLowerCase();
     if (!q) return catalog.medicines.slice(0, 10);
     return catalog.medicines.filter((m) =>
-      `${m.name} ${m.category} ${m.timing || ""}`.toLowerCase().includes(q)
+      `${m.name} ${m.category} ${m.timing || ""}`.toLowerCase().includes(q),
     );
   }, [catalog.medicines, medSearch]);
 
-  // Add medicine from catalog (fills an empty first row if present, else appends)
   function addCatalogMedicine(m: MedicineTemplate) {
     const entry: RxMedicineRow = {
       drug: m.name,
@@ -145,14 +244,9 @@ export function TypedRx({
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, [field]: value } : r)));
   }
 
-  // Investigation toggle & bundle helpers
-  function isInvSelected(key: string) {
-    return investigations.some((x) => x.key === key);
-  }
-
   function toggleSingleInvestigation(key: string, name: string) {
     setInvestigations((prev) =>
-      prev.some((x) => x.key === key) ? prev.filter((x) => x.key !== key) : [...prev, { key, name }]
+      prev.some((x) => x.key === key) ? prev.filter((x) => x.key !== key) : [...prev, { key, name }],
     );
   }
 
@@ -187,10 +281,18 @@ export function TypedRx({
     setCustomTest("");
   }
 
-  // Apply 1-click Full Prescription Kit
   function applyRxKit(kit: RxPreset) {
-    const hasContent = rows.some((r) => r.drug.trim()) || investigations.length > 0 || beforeSurgery || afterDischarge;
-    if (hasContent && !confirm(`Apply "${kit.name}"? This replaces current medicines and appends investigations/care notes.`)) {
+    const hasContent =
+      rows.some((r) => r.drug.trim()) ||
+      investigations.length > 0 ||
+      beforeSurgery ||
+      afterDischarge ||
+      dischargeAdvice ||
+      careAdvice;
+    if (
+      hasContent &&
+      !confirm(`Apply "${kit.name}"? This replaces current medicines and populates templates.`)
+    ) {
       return;
     }
 
@@ -202,11 +304,10 @@ export function TypedRx({
           freq: m.freq,
           days: m.days,
           timing: m.timing || "",
-        }))
+        })),
       );
     }
 
-    // Add linked investigation templates
     for (const tid of kit.investigationTemplateIds) {
       const tpl = catalog.investigationTemplates.find((t) => t.id === tid);
       if (tpl) applyInvestigationTemplate(tpl);
@@ -226,16 +327,28 @@ export function TypedRx({
 
     if (kit.beforeSurgery) setBeforeSurgery(kit.beforeSurgery);
     if (kit.dayOfSurgery) setDayOfSurgery(kit.dayOfSurgery);
-    if (kit.afterDischarge) setAfterDischarge(kit.afterDischarge);
-    if (kit.advice) setAdvice(kit.advice);
+    if (kit.afterDischarge) {
+      setAfterDischarge(kit.afterDischarge);
+      if (mode === "discharge") setCareAdvice(kit.afterDischarge);
+    }
+    if (kit.advice) {
+      setAdvice(kit.advice);
+      if (mode === "discharge") setDischargeAdvice(kit.advice);
+    }
     if (kit.followUp) setFollowUp(kit.followUp);
     setMsg(`Loaded template: ${kit.name}`);
   }
 
-  // Load previous visit prescription
   function copyPreviousVisit() {
     if (!previousRx) return;
     if (previousRx.notes) setNotes(previousRx.notes);
+    if (previousRx.hpi) setHpi(previousRx.hpi);
+    if (previousRx.pastHistory) setPastHistory(previousRx.pastHistory);
+    if (previousRx.familyHistory) setFamilyHistory(previousRx.familyHistory);
+    if (previousRx.allergy) setAllergy(previousRx.allergy);
+    if (previousRx.ongoingMedication) setOngoingMedication(previousRx.ongoingMedication);
+    if (previousRx.examination) setExamination(previousRx.examination);
+    if (previousRx.procedurePlan) setProcedurePlan(previousRx.procedurePlan);
     if (previousRx.medicines?.length) {
       setRows(
         previousRx.medicines.map((m) => ({
@@ -244,7 +357,7 @@ export function TypedRx({
           freq: m.freq,
           days: m.days,
           timing: m.timing || "",
-        }))
+        })),
       );
     }
     if (previousRx.investigations?.length) {
@@ -253,7 +366,7 @@ export function TypedRx({
           key: `prev-${i.name.toLowerCase()}`,
           name: i.name,
           bodyPart: i.bodyPart,
-        }))
+        })),
       );
     }
     setBeforeSurgery(previousRx.beforeSurgery || "");
@@ -261,7 +374,13 @@ export function TypedRx({
     setAfterDischarge(previousRx.afterDischarge || "");
     setAdvice(previousRx.advice || "");
     setFollowUp(previousRx.followUp || "");
-    setMsg("Loaded previous visit prescription.");
+    if (previousRx.dateOfSurgery) setDateOfSurgery(previousRx.dateOfSurgery);
+    if (previousRx.dateOfDischarge) setDateOfDischarge(previousRx.dateOfDischarge);
+    if (previousRx.procedurePerformed) setProcedurePerformed(previousRx.procedurePerformed);
+    if (previousRx.dischargeAdvice) setDischargeAdvice(previousRx.dischargeAdvice);
+    if (previousRx.careAdvice) setCareAdvice(previousRx.careAdvice);
+    if (previousRx.medicationAdvice) setMedicationAdvice(previousRx.medicationAdvice);
+    setMsg("Loaded previous visit details.");
   }
 
   function insertCareSheet(phase: AdvicePhase, text: string) {
@@ -270,7 +389,11 @@ export function TypedRx({
     setter((prev) => (prev.trim() ? `${prev.trim()}\n${text}` : text));
   }
 
-  // Save current prescription live as a reusable Prescription Kit
+  function insertDischargeCareTemplate(text: string, target: "discharge" | "care") {
+    const setter = target === "discharge" ? setDischargeAdvice : setCareAdvice;
+    setter((prev) => (prev.trim() ? `${prev.trim()}\n${text}` : text));
+  }
+
   async function saveCurrentAsKit(e: React.FormEvent) {
     e.preventDefault();
     if (!newKitName.trim()) return;
@@ -293,8 +416,12 @@ export function TypedRx({
       })),
       ...(beforeSurgery.trim() ? { beforeSurgery: beforeSurgery.trim() } : {}),
       ...(dayOfSurgery.trim() ? { dayOfSurgery: dayOfSurgery.trim() } : {}),
-      ...(afterDischarge.trim() ? { afterDischarge: afterDischarge.trim() } : {}),
-      ...(advice.trim() ? { advice: advice.trim() } : {}),
+      ...(afterDischarge.trim() || careAdvice.trim()
+        ? { afterDischarge: (afterDischarge.trim() || careAdvice.trim()) }
+        : {}),
+      ...(advice.trim() || dischargeAdvice.trim()
+        ? { advice: (advice.trim() || dischargeAdvice.trim()) }
+        : {}),
       ...(followUp.trim() ? { followUp: followUp.trim() } : {}),
     };
 
@@ -328,7 +455,7 @@ export function TypedRx({
       .replace(/[\u2022\u00B7]/g, "|")
       .replace(/[^\x20-\x7E\n\r]/g, " ");
 
-  // Build clean multi-page A4 hospital PDF
+  // Build clean multi-page A4 hospital PDF (supports both OPD Prescription and OT Discharge Summary)
   async function buildPdf() {
     const { jsPDF } = await import("jspdf");
     const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -337,6 +464,8 @@ export function TypedRx({
     const CONTENT_W = PAGE_W - MARGIN * 2;
     const MAX_Y = 274;
     let y = 16;
+
+    const isDischarge = mode === "discharge";
 
     const drawHeader = (cont = false) => {
       doc.setFillColor(23, 61, 50); // Forest green accent bar
@@ -347,18 +476,28 @@ export function TypedRx({
       doc.setFontSize(15);
       doc.text(pdfSafe(doctor), MARGIN, 15);
 
+      // Right-hand document badge
+      doc.setFillColor(isDischarge ? 23 : 235, isDischarge ? 61 : 243, isDischarge ? 50 : 239);
+      doc.roundedRect(PAGE_W - MARGIN - 48, 9.5, 48, 7, 1.5, 1.5, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(isDischarge ? 255 : 23, isDischarge ? 255 : 61, isDischarge ? 255 : 50);
+      doc.text(isDischarge ? "DISCHARGE SUMMARY" : "OPD PRESCRIPTION", PAGE_W - MARGIN - 24, 14.2, {
+        align: "center",
+      });
+
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
       doc.setTextColor(80, 90, 86);
       doc.text(
         "MBBS, MS (Surgery), MCh Plastic & Aesthetic Surgery (AIIMS New Delhi)  |  ISAPS | IAAPS | APSI",
         MARGIN,
-        20
+        20,
       );
       doc.text(
         "NABH-Accredited Surgical Care · Delhi & NCR  |  DMC Reg. No. 76143  |  +91 96672 07009",
         MARGIN,
-        24.5
+        24.5,
       );
 
       // Gold accent line
@@ -367,24 +506,51 @@ export function TypedRx({
       doc.line(MARGIN, 28, PAGE_W - MARGIN, 28);
 
       if (!cont) {
-        // Patient banner box
+        const bannerH = isDischarge ? 21 : 14;
         doc.setFillColor(246, 248, 246);
-        doc.roundedRect(MARGIN, 31, CONTENT_W, 14, 2, 2, "F");
+        doc.roundedRect(MARGIN, 31, CONTENT_W, bannerH, 2, 2, "F");
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
         doc.setTextColor(20, 30, 26);
         doc.text(pdfSafe(`Patient: ${patient}`), MARGIN + 3, 37);
+
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8.5);
         doc.setTextColor(75, 85, 80);
-        doc.text(pdfSafe(`Consultation: ${service}`), MARGIN + 3, 42);
+        doc.text(
+          pdfSafe(
+            isDischarge
+              ? `Procedure: ${procedurePerformed.trim() || procedurePlan.trim() || service}`
+              : `Consultation: ${service}`,
+          ),
+          MARGIN + 3,
+          42.5,
+        );
         doc.text(
           `Date: ${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`,
           PAGE_W - MARGIN - 3,
           37,
-          { align: "right" }
+          { align: "right" },
         );
-        y = 52;
+
+        if (isDischarge) {
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.5);
+          doc.setTextColor(23, 61, 50);
+          doc.text(
+            pdfSafe(`Date of Surgery: ${formatDisplayDate(dateOfSurgery) || "—"}`),
+            MARGIN + 3,
+            48.5,
+          );
+          doc.text(
+            pdfSafe(`Date of Discharge: ${formatDisplayDate(dateOfDischarge) || "—"}`),
+            PAGE_W - MARGIN - 3,
+            48.5,
+            { align: "right" },
+          );
+        }
+
+        y = 31 + bannerH + 7;
       } else {
         doc.setFontSize(8);
         doc.setTextColor(120, 120, 120);
@@ -405,7 +571,7 @@ export function TypedRx({
       doc.setFillColor(235, 243, 239);
       doc.rect(MARGIN, y - 4.2, CONTENT_W, 6.5, "F");
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(9.5);
+      doc.setFontSize(9.2);
       doc.setTextColor(23, 61, 50);
       doc.text(pdfSafe(title.toUpperCase()), MARGIN + 2.5, y + 0.2);
       y += 6.5;
@@ -417,25 +583,44 @@ export function TypedRx({
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
       doc.setTextColor(35, 42, 39);
-      const lines = doc.splitTextToSize(pdfSafe(text.trim()), CONTENT_W - 4);
-      for (const line of lines) {
-        ensureSpace(5);
-        doc.text(line, MARGIN + 2, y);
-        y += 4.6;
+      // Preserve explicit Enter blank lines cleanly
+      const rawParas = pdfSafe(text.replace(/\r\n/g, "\n")).split("\n");
+      for (const para of rawParas) {
+        if (!para.trim()) {
+          y += 2.6;
+          ensureSpace(4);
+          continue;
+        }
+        const wrapped = doc.splitTextToSize(para, CONTENT_W - 4);
+        for (const line of wrapped) {
+          ensureSpace(5);
+          doc.text(line, MARGIN + 2, y);
+          y += 4.6;
+        }
       }
       y += 3;
     };
 
-    drawHeader(false);
+    const writeAllergyBanner = () => {
+      if (!allergy.trim()) return;
+      const lines = doc.splitTextToSize(pdfSafe(`ALLERGIES: ${allergy.trim()}`), CONTENT_W - 8);
+      const boxH = Math.max(8.5, lines.length * 4.5 + 4);
+      ensureSpace(boxH + 3);
+      doc.setFillColor(254, 242, 242);
+      doc.setDrawColor(220, 38, 38);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(MARGIN, y - 3.5, CONTENT_W, boxH, 1.5, 1.5, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.8);
+      doc.setTextColor(153, 27, 27);
+      doc.text(lines, MARGIN + 3, y + 1.2);
+      y += boxH + 2;
+    };
 
-    if (notes.trim()) {
-      writeParagraphBlock("Clinical Notes / Impression", notes);
-    }
-
-    // Medicines Rx Section
-    const validMeds = rows.filter((r) => r.drug.trim());
-    if (validMeds.length > 0) {
-      writeSectionTitle("Rx - Prescribed Medications");
+    const writeMedicinesTable = (heading: string) => {
+      const validMeds = rows.filter((r) => r.drug.trim());
+      if (validMeds.length === 0) return;
+      writeSectionTitle(heading);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
       doc.setTextColor(95, 105, 100);
@@ -473,10 +658,10 @@ export function TypedRx({
         doc.line(MARGIN, y - 1.5, PAGE_W - MARGIN, y - 1.5);
       });
       y += 4;
-    }
+    };
 
-    // Investigations Section
-    if (investigations.length > 0) {
+    const writeInvestigations = () => {
+      if (investigations.length === 0) return;
       writeSectionTitle("Advised Investigations");
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
@@ -489,13 +674,34 @@ export function TypedRx({
         y += lines.length * 4.5 + 1;
       });
       y += 3;
-    }
+    };
 
-    // Surgical / Procedure Orders & General Advice
-    if (beforeSurgery.trim()) writeParagraphBlock("Before Surgery Care", beforeSurgery);
-    if (dayOfSurgery.trim()) writeParagraphBlock("On Day of Surgery Prep Orders", dayOfSurgery);
-    if (afterDischarge.trim()) writeParagraphBlock("After Discharge Care", afterDischarge);
-    if (advice.trim()) writeParagraphBlock("Additional Advice", advice);
+    drawHeader(false);
+    writeAllergyBanner();
+
+    if (isDischarge) {
+      // OT Discharge Summary structured sections
+      if (dischargeAdvice.trim()) writeParagraphBlock("Advice on Discharge", dischargeAdvice);
+      if (careAdvice.trim()) writeParagraphBlock("Advice on Care", careAdvice);
+      if (medicationAdvice.trim()) writeParagraphBlock("Advice on Medication", medicationAdvice);
+      writeMedicinesTable("Discharge Medications (Rx)");
+      writeInvestigations();
+    } else {
+      // OPD Prescription structured clinical notes & assessment
+      if (notes.trim()) writeParagraphBlock("Clinical Notes / Impression", notes);
+      if (hpi.trim()) writeParagraphBlock("History of Presenting Illness", hpi);
+      if (pastHistory.trim()) writeParagraphBlock("Past History", pastHistory);
+      if (familyHistory.trim()) writeParagraphBlock("Family History", familyHistory);
+      if (ongoingMedication.trim()) writeParagraphBlock("Ongoing Medication", ongoingMedication);
+      if (examination.trim()) writeParagraphBlock("Examination", examination);
+      if (procedurePlan.trim()) writeParagraphBlock("Procedure Plan", procedurePlan);
+      writeMedicinesTable("Rx - Prescribed Medications");
+      writeInvestigations();
+      if (beforeSurgery.trim()) writeParagraphBlock("Before Surgery Care", beforeSurgery);
+      if (dayOfSurgery.trim()) writeParagraphBlock("On Day of Surgery Prep Orders", dayOfSurgery);
+      if (afterDischarge.trim()) writeParagraphBlock("After Discharge Care", afterDischarge);
+      if (advice.trim()) writeParagraphBlock("Advice", advice);
+    }
 
     if (followUp.trim()) {
       ensureSpace(14);
@@ -520,7 +726,9 @@ export function TypedRx({
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(100, 108, 104);
-    doc.text("MCh Plastic Surgery (AIIMS New Delhi)", PAGE_W - MARGIN - 31, y + 8.5, { align: "center" });
+    doc.text("MCh Plastic Surgery (AIIMS New Delhi) | DMC Reg. 76143", PAGE_W - MARGIN - 31, y + 8.5, {
+      align: "center",
+    });
 
     // Page footers across all generated pages
     const pageCount = doc.getNumberOfPages();
@@ -531,14 +739,21 @@ export function TypedRx({
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(120, 125, 122);
-      doc.text("Dr. Sharmistha Bhattacharyya  |  Confidential Medical Prescription", MARGIN, 289);
+      doc.text(
+        isDischarge
+          ? "Dr. Sharmistha Bhattacharyya  |  Confidential OT Discharge Summary"
+          : "Dr. Sharmistha Bhattacharyya  |  Confidential Medical Prescription",
+        MARGIN,
+        289,
+      );
       doc.text(`Page ${p} of ${pageCount}`, PAGE_W - MARGIN, 289, { align: "right" });
     }
 
     return doc;
   }
 
-  const fileName = `prescription-typed-${patient.toLowerCase().replace(/\s+/g, "-")}.pdf`;
+  const slug = patient.toLowerCase().replace(/\s+/g, "-");
+  const fileName = mode === "discharge" ? `discharge-summary-${slug}.pdf` : `prescription-typed-${slug}.pdf`;
 
   async function saveToVisit() {
     setBusy(true);
@@ -546,11 +761,18 @@ export function TypedRx({
     try {
       const pdfDoc = await buildPdf();
       const file = new File([pdfDoc.output("blob")], fileName, { type: "application/pdf" });
-      await onSave(file, "Typed prescription");
+      await onSave(file, mode === "discharge" ? "OT discharge summary" : "Typed prescription");
 
-      // Also persist structured Rx snapshot for future "Copy from Previous Visit" (non-blocking)
       const snapshot: SavedRxData = {
+        mode,
         notes: notes.trim() || undefined,
+        hpi: hpi.trim() || undefined,
+        pastHistory: pastHistory.trim() || undefined,
+        familyHistory: familyHistory.trim() || undefined,
+        allergy: allergy.trim() || undefined,
+        ongoingMedication: ongoingMedication.trim() || undefined,
+        examination: examination.trim() || undefined,
+        procedurePlan: procedurePlan.trim() || undefined,
         medicines: rows
           .filter((r) => r.drug.trim())
           .map((r) => ({
@@ -569,6 +791,12 @@ export function TypedRx({
         afterDischarge: afterDischarge.trim() || undefined,
         advice: advice.trim() || undefined,
         followUp: followUp.trim() || undefined,
+        dateOfSurgery: dateOfSurgery || undefined,
+        dateOfDischarge: dateOfDischarge || undefined,
+        procedurePerformed: procedurePerformed.trim() || undefined,
+        dischargeAdvice: dischargeAdvice.trim() || undefined,
+        careAdvice: careAdvice.trim() || undefined,
+        medicationAdvice: medicationAdvice.trim() || undefined,
       };
       fetch("/api/staff/consultations/rx-history", {
         method: "POST",
@@ -576,7 +804,11 @@ export function TypedRx({
         body: JSON.stringify({ patientId, appointmentId, snapshot: { ...snapshot, service } }),
       }).catch(() => {});
 
-      setMsg("Saved prescription PDF to this visit.");
+      setMsg(
+        mode === "discharge"
+          ? "Saved OT Discharge Summary PDF to this visit."
+          : "Saved prescription PDF to this visit.",
+      );
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -586,26 +818,53 @@ export function TypedRx({
 
   return (
     <div className="space-y-5">
+      {/* ── Mode Switcher Bar (OPD Prescription vs OT Discharge Summary) ── */}
+      <div className="solid flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+        <div className="inline-flex rounded-xl bg-p-mint/60 p-1 border border-p-border">
+          <button
+            type="button"
+            onClick={() => switchMode("rx")}
+            className={`flex min-h-10 items-center gap-2 rounded-lg px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+              mode === "rx" ? "bg-p-primary text-white shadow-sm" : "text-p-text hover:text-p-primary"
+            }`}
+          >
+            <Stethoscope size={15} />
+            OPD Prescription
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode("discharge")}
+            className={`flex min-h-10 items-center gap-2 rounded-lg px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+              mode === "discharge" ? "bg-p-primary text-white shadow-sm" : "text-p-text hover:text-p-primary"
+            }`}
+          >
+            <FileCheck2 size={15} />
+            OT Discharge Summary
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {previousRx && (
+            <button type="button" onClick={copyPreviousVisit} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs">
+              <History size={13} /> Copy previous visit
+            </button>
+          )}
+          <button type="button" onClick={() => setSaveTplOpen((v) => !v)} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs">
+            <BookmarkPlus size={13} /> Save as kit
+          </button>
+          <Link href="/staff/settings" className="text-xs font-semibold text-p-primary underline underline-offset-4 px-1">
+            Manage templates →
+          </Link>
+        </div>
+      </div>
+
       {/* ── Top Quick Template Kits Strip ── */}
       <div className="solid p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles size={16} className="text-p-primary" />
-            <h2 className="text-base font-semibold">1-Click Prescription Kits</h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {previousRx && (
-              <button type="button" onClick={copyPreviousVisit} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs">
-                <History size={13} /> Copy previous visit Rx
-              </button>
-            )}
-            <button type="button" onClick={() => setSaveTplOpen((v) => !v)} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs">
-              <BookmarkPlus size={13} /> Save current as kit
-            </button>
-            <Link href="/staff/settings" className="text-xs font-semibold text-p-primary underline underline-offset-4 px-1">
-              Manage templates →
-            </Link>
-          </div>
+        <div className="flex items-center gap-2">
+          <Sparkles size={16} className="text-p-primary" />
+          <h2 className="text-base font-semibold">
+            {mode === "discharge" ? "Quick OT Discharge & Medication Kits" : "1-Click Prescription Kits"}
+          </h2>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -625,44 +884,342 @@ export function TypedRx({
         </div>
 
         {saveTplOpen && (
-          <form onSubmit={saveCurrentAsKit} className="flex flex-wrap items-center gap-2 rounded-xl border border-p-primary/30 bg-p-mint/30 p-3">
+          <form
+            onSubmit={saveCurrentAsKit}
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-p-primary/30 bg-p-mint/30 p-3"
+          >
             <input
               required
               className="p-input !min-h-9 flex-1 text-xs"
-              placeholder="Name this new prescription kit (e.g. Gynecomastia Post-Op Pack)..."
+              placeholder="Name this reusable kit (e.g. Rhinoplasty Discharge Pack)..."
               value={newKitName}
               onChange={(e) => setNewKitName(e.target.value)}
             />
-            <button type="submit" className="p-btn !min-h-9 px-3 text-xs">Save Kit</button>
-            <button type="button" onClick={() => setSaveTplOpen(false)} className="p-btn p-btn-ghost !min-h-9 px-3 text-xs">Cancel</button>
+            <button type="submit" className="p-btn !min-h-9 px-3 text-xs">
+              Save Kit
+            </button>
+            <button
+              type="button"
+              onClick={() => setSaveTplOpen(false)}
+              className="p-btn p-btn-ghost !min-h-9 px-3 text-xs"
+            >
+              Cancel
+            </button>
           </form>
         )}
       </div>
 
       {/* ── Main Builder Surface ── */}
       <div className="solid p-4 sm:p-6 space-y-6">
-        {/* Clinical Impression / Short Note */}
-        <div>
-          <label className="p-label" htmlFor="rx-notes">Clinical Notes / Impression (optional)</label>
-          <input
-            id="rx-notes"
-            className="p-input text-sm"
-            placeholder="e.g. Post-operative Day 0 discharge orders — Rhinoplasty"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </div>
+        {mode === "discharge" ? (
+          /* ════════════════ OT DISCHARGE SUMMARY TEMPLATE ════════════════ */
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-p-border pb-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-lg font-semibold text-p-primary">
+                  <FileCheck2 size={18} /> OT Discharge Summary Template
+                </h3>
+                <p className="text-xs text-p-muted">
+                  All advice boxes expand automatically as you type or press Enter.
+                </p>
+              </div>
+              <span className="rounded-full bg-p-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+                Discharge Sheet
+              </span>
+            </div>
+
+            {/* Key OT Dates & Procedure */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="p-label flex items-center gap-1.5" htmlFor="ot-dos">
+                  <Calendar size={13} className="text-p-primary" /> Date of Surgery
+                </label>
+                <input
+                  id="ot-dos"
+                  type="date"
+                  className="p-input text-sm"
+                  value={dateOfSurgery}
+                  onChange={(e) => setDateOfSurgery(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="p-label flex items-center gap-1.5" htmlFor="ot-dod">
+                  <Calendar size={13} className="text-p-primary" /> Date of Discharge
+                </label>
+                <input
+                  id="ot-dod"
+                  type="date"
+                  className="p-input text-sm"
+                  value={dateOfDischarge}
+                  onChange={(e) => setDateOfDischarge(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-1">
+                <label className="p-label" htmlFor="ot-proc">Procedure Performed</label>
+                <input
+                  id="ot-proc"
+                  className="p-input text-sm"
+                  placeholder={procedurePlan.trim() || service}
+                  value={procedurePerformed}
+                  onChange={(e) => setProcedurePerformed(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Allergy Alert Box (shared across OPD & OT) */}
+            <div>
+              <label className="p-label flex items-center gap-1.5 text-rose-800" htmlFor="ot-allergy">
+                <AlertTriangle size={13} className="text-rose-600" /> Known Allergies (printed as alert on summary)
+              </label>
+              <AutoTextarea
+                id="ot-allergy"
+                minRows={1}
+                className={`text-sm ${allergy.trim() ? "!border-rose-400 !bg-rose-50/70" : ""}`}
+                placeholder="e.g. NKDA / Penicillin allergy / Latex sensitivity..."
+                value={allergy}
+                onChange={(e) => setAllergy(e.target.value)}
+              />
+            </div>
+
+            {/* Advice on Discharge */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="p-label !mb-0" htmlFor="ot-adv-discharge">
+                  Advice on Discharge
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  {catalog.adviceTemplates
+                    .filter((a) => a.phase === "after_discharge")
+                    .slice(0, 3)
+                    .map((a) => (
+                      <button
+                        key={`d-${a.id}`}
+                        type="button"
+                        onClick={() => insertDischargeCareTemplate(a.content, "discharge")}
+                        className="rounded-md border border-p-border bg-p-mint/30 px-2 py-0.5 text-[10px] font-semibold text-p-primary hover:bg-p-mint/70"
+                      >
+                        + {a.procedure}
+                      </button>
+                    ))}
+                </div>
+              </div>
+              <AutoTextarea
+                id="ot-adv-discharge"
+                minRows={3}
+                className="text-sm"
+                placeholder="Discharge status, summary notes, warning signs requiring urgent contact..."
+                value={dischargeAdvice}
+                onChange={(e) => setDischargeAdvice(e.target.value)}
+              />
+            </div>
+
+            {/* Advice on Care */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="p-label !mb-0" htmlFor="ot-adv-care">
+                  Advice on Care
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  {catalog.adviceTemplates
+                    .filter((a) => a.phase === "after_discharge")
+                    .slice(0, 3)
+                    .map((a) => (
+                      <button
+                        key={`c-${a.id}`}
+                        type="button"
+                        onClick={() => insertDischargeCareTemplate(a.content, "care")}
+                        className="rounded-md border border-p-border bg-p-mint/30 px-2 py-0.5 text-[10px] font-semibold text-p-primary hover:bg-p-mint/70"
+                      >
+                        + {a.procedure}
+                      </button>
+                    ))}
+                </div>
+              </div>
+              <AutoTextarea
+                id="ot-adv-care"
+                minRows={3}
+                className="text-sm"
+                placeholder="Wound & dressing care, showering, sleep elevation, compression garment, diet & activity restrictions..."
+                value={careAdvice}
+                onChange={(e) => setCareAdvice(e.target.value)}
+              />
+            </div>
+
+            {/* Advice on Medication */}
+            <div>
+              <label className="p-label" htmlFor="ot-adv-meds">
+                Advice on Medication
+              </label>
+              <AutoTextarea
+                id="ot-adv-meds"
+                minRows={3}
+                className="text-sm"
+                placeholder="General medication instructions (e.g. take antibiotics after meals, avoid aspirin/NSAIDs unless prescribed, when to resume regular meds)..."
+                value={medicationAdvice}
+                onChange={(e) => setMedicationAdvice(e.target.value)}
+              />
+            </div>
+          </div>
+        ) : (
+          /* ════════════════ OPD CLINICAL NOTES & HISTORY ════════════════ */
+          <div className="space-y-5">
+            {/* Clinical Notes / Impression — Auto-expanding vertical textarea */}
+            <div>
+              <label className="p-label" htmlFor="rx-notes">
+                Clinical Notes / Impression (optional)
+              </label>
+              <AutoTextarea
+                id="rx-notes"
+                minRows={2}
+                className="text-sm"
+                placeholder={"Write your clinical notes or impression...\nPress Enter for new lines — this box grows automatically."}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </div>
+
+            {/* Collapsible Structured Clinical History & Assessment */}
+            <div className="rounded-2xl border border-p-border bg-p-mint/15 p-4 space-y-4">
+              <button
+                type="button"
+                onClick={() => setHistoryOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 text-left"
+              >
+                <div className="flex items-center gap-2">
+                  <Stethoscope size={16} className="text-p-primary" />
+                  <h3 className="text-sm sm:text-base font-semibold text-p-primary">
+                    Clinical History &amp; Assessment
+                  </h3>
+                  {filledHistoryCount > 0 && (
+                    <span className="rounded-full bg-p-primary px-2 py-0.5 text-[10px] font-semibold text-white">
+                      {filledHistoryCount} filled
+                    </span>
+                  )}
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-p-primary">
+                  {historyOpen ? (
+                    <>Hide <ChevronUp size={15} /></>
+                  ) : (
+                    <>Expand <ChevronDown size={15} /></>
+                  )}
+                </span>
+              </button>
+
+              {historyOpen && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label className="p-label" htmlFor="rx-hpi">
+                      History of Presenting Illness
+                    </label>
+                    <AutoTextarea
+                      id="rx-hpi"
+                      minRows={2}
+                      className="text-sm bg-white"
+                      placeholder="Presenting complaint, duration, progression, prior treatments..."
+                      value={hpi}
+                      onChange={(e) => setHpi(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="p-label" htmlFor="rx-past">
+                      Past History
+                    </label>
+                    <AutoTextarea
+                      id="rx-past"
+                      minRows={2}
+                      className="text-sm bg-white"
+                      placeholder="Comorbidities (DM, HTN, thyroid), previous surgeries, hospitalisations..."
+                      value={pastHistory}
+                      onChange={(e) => setPastHistory(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="p-label" htmlFor="rx-family">
+                      Family History
+                    </label>
+                    <AutoTextarea
+                      id="rx-family"
+                      minRows={2}
+                      className="text-sm bg-white"
+                      placeholder="Relevant family medical or bleeding/healing history..."
+                      value={familyHistory}
+                      onChange={(e) => setFamilyHistory(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="p-label flex items-center gap-1.5" htmlFor="rx-allergy">
+                      <AlertTriangle size={13} className={allergy.trim() ? "text-rose-600" : "text-p-muted"} />
+                      Allergy
+                    </label>
+                    <AutoTextarea
+                      id="rx-allergy"
+                      minRows={2}
+                      className={`text-sm ${allergy.trim() ? "!border-rose-400 !bg-rose-50/70" : "bg-white"}`}
+                      placeholder="NKDA or list drug / latex / food allergies..."
+                      value={allergy}
+                      onChange={(e) => setAllergy(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="p-label" htmlFor="rx-ongoing">
+                      Ongoing Medication
+                    </label>
+                    <AutoTextarea
+                      id="rx-ongoing"
+                      minRows={2}
+                      className="text-sm bg-white"
+                      placeholder="Current regular medicines, blood thinners, supplements..."
+                      value={ongoingMedication}
+                      onChange={(e) => setOngoingMedication(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="p-label" htmlFor="rx-exam">
+                      Examination
+                    </label>
+                    <AutoTextarea
+                      id="rx-exam"
+                      minRows={2}
+                      className="text-sm bg-white"
+                      placeholder="Local & systemic clinical findings, measurements, skin/tissue quality..."
+                      value={examination}
+                      onChange={(e) => setExamination(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="p-label" htmlFor="rx-plan">
+                      Procedure Plan
+                    </label>
+                    <AutoTextarea
+                      id="rx-plan"
+                      minRows={2}
+                      className="text-sm bg-white"
+                      placeholder="Proposed surgical/non-surgical plan, anaesthesia, staging..."
+                      value={procedurePlan}
+                      onChange={(e) => setProcedurePlan(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ── Section A: Medicines with Search & Quick Pick ── */}
         <div className="space-y-3 border-t border-p-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-semibold text-p-primary">
-              <Pill size={16} /> Medicines (Rx)
+              <Pill size={16} /> {mode === "discharge" ? "Discharge Medications (Rx)" : "Medicines (Rx)"}
             </h3>
             <span className="text-xs text-p-muted">Search catalog to auto-fill dose, frequency &amp; duration</span>
           </div>
 
-          {/* Instant Search Dropdown */}
           <div className="relative">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-p-muted" />
             <input
@@ -679,7 +1236,9 @@ export function TypedRx({
               <div className="mt-1 max-h-60 overflow-y-auto rounded-xl border border-p-border bg-white shadow-lg divide-y divide-p-border/50 z-20 relative">
                 <div className="flex items-center justify-between bg-p-mint/30 px-3 py-1.5 text-[11px] font-semibold text-p-muted">
                   <span>{medResults.length} matching item(s)</span>
-                  <button type="button" onClick={() => setShowMedDropdown(false)} className="text-p-primary underline">Close</button>
+                  <button type="button" onClick={() => setShowMedDropdown(false)} className="text-p-primary underline">
+                    Close
+                  </button>
                 </div>
                 {medResults.length === 0 ? (
                   <p className="p-3 text-xs text-p-muted">No match in library — type freely in the rows below.</p>
@@ -707,12 +1266,13 @@ export function TypedRx({
             )}
           </div>
 
-          {/* Medicine Rows */}
           <div className="space-y-3">
             {rows.map((r, i) => (
               <div key={i} className="rounded-xl border border-p-border/90 bg-gray-50/60 p-3 space-y-2">
                 <div className="flex items-center justify-between sm:hidden">
-                  <label className="p-label !mb-0" htmlFor={`drug-${i}`}>Medicine #{i + 1}</label>
+                  <label className="p-label !mb-0" htmlFor={`drug-${i}`}>
+                    Medicine #{i + 1}
+                  </label>
                   <button
                     type="button"
                     className="p-btn p-btn-ghost !min-h-8 px-2.5 text-xs text-rose-700"
@@ -725,7 +1285,9 @@ export function TypedRx({
 
                 <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
                   <div>
-                    <label className="p-label hidden sm:block" htmlFor={`drug-${i}`}>Medicine #{i + 1}</label>
+                    <label className="p-label hidden sm:block" htmlFor={`drug-${i}`}>
+                      Medicine #{i + 1}
+                    </label>
                     <input
                       id={`drug-${i}`}
                       className="p-input !min-h-10 text-sm bg-white"
@@ -737,7 +1299,9 @@ export function TypedRx({
                   </div>
                   <div className="grid grid-cols-3 gap-2 sm:contents">
                     <div>
-                      <label className="p-label" htmlFor={`dose-${i}`}>Dose</label>
+                      <label className="p-label" htmlFor={`dose-${i}`}>
+                        Dose
+                      </label>
                       <input
                         id={`dose-${i}`}
                         className="p-input !min-h-10 text-xs sm:text-sm bg-white !px-2.5 sm:!px-3.5"
@@ -748,7 +1312,9 @@ export function TypedRx({
                       />
                     </div>
                     <div>
-                      <label className="p-label" htmlFor={`freq-${i}`}>Freq.</label>
+                      <label className="p-label" htmlFor={`freq-${i}`}>
+                        Freq.
+                      </label>
                       <input
                         id={`freq-${i}`}
                         className="p-input !min-h-10 text-xs sm:text-sm bg-white !px-2.5 sm:!px-3.5"
@@ -759,7 +1325,9 @@ export function TypedRx({
                       />
                     </div>
                     <div>
-                      <label className="p-label" htmlFor={`days-${i}`}>Duration</label>
+                      <label className="p-label" htmlFor={`days-${i}`}>
+                        Duration
+                      </label>
                       <input
                         id={`days-${i}`}
                         className="p-input !min-h-10 text-xs sm:text-sm bg-white !px-2.5 sm:!px-3.5"
@@ -780,7 +1348,6 @@ export function TypedRx({
                   </button>
                 </div>
 
-                {/* Timing instruction & quick tap pills */}
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     className="p-input !min-h-9 !py-1 text-xs min-w-0 w-full sm:flex-1 bg-white"
@@ -831,7 +1398,7 @@ export function TypedRx({
           </button>
         </div>
 
-        {/* ── Section B: Advised Investigations (Templates + Individual + Body Part) ── */}
+        {/* ── Section B: Advised Investigations ── */}
         <div className="space-y-3 border-t border-p-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-semibold text-p-primary">
@@ -850,7 +1417,6 @@ export function TypedRx({
             </button>
           </div>
 
-          {/* 1-Click Investigation Bundle Chips */}
           <div>
             <p className="text-xs text-p-muted mb-2">Quick-apply saved investigation panels:</p>
             <div className="flex flex-wrap gap-2">
@@ -867,23 +1433,29 @@ export function TypedRx({
             </div>
           </div>
 
-          {/* Currently Selected Investigations */}
           {investigations.length > 0 && (
             <div className="rounded-xl border border-p-primary/25 bg-p-mint/25 p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase text-p-primary">Selected on this prescription:</span>
+                <span className="text-xs font-bold uppercase text-p-primary">Selected on this sheet:</span>
                 <button type="button" onClick={() => setInvestigations([])} className="text-[11px] text-rose-700 underline">
                   Clear all
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {investigations.map((inv) => (
-                  <span key={inv.key} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium border border-p-border">
+                  <span
+                    key={inv.key}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium border border-p-border"
+                  >
                     <span>
                       {inv.name}
                       {inv.bodyPart ? ` (${inv.bodyPart})` : ""}
                     </span>
-                    <button type="button" onClick={() => setInvestigations((p) => p.filter((x) => x.key !== inv.key))} aria-label={`Remove ${inv.name}`}>
+                    <button
+                      type="button"
+                      onClick={() => setInvestigations((p) => p.filter((x) => x.key !== inv.key))}
+                      aria-label={`Remove ${inv.name}`}
+                    >
                       <X size={12} className="text-p-muted hover:text-rose-700" />
                     </button>
                   </span>
@@ -892,7 +1464,6 @@ export function TypedRx({
             </div>
           )}
 
-          {/* Grouped Full Checklist */}
           {showAllTests && (
             <div className="grid gap-3 md:grid-cols-2 rounded-xl border border-p-border p-4 bg-gray-50/50">
               {INVESTIGATION_GROUPS.map((grp) => {
@@ -930,7 +1501,6 @@ export function TypedRx({
                 );
               })}
 
-              {/* Custom investigation line */}
               <div className="md:col-span-2 flex flex-wrap gap-2 pt-1">
                 <input
                   className="p-input !min-h-9 flex-1 text-xs bg-white"
@@ -952,99 +1522,106 @@ export function TypedRx({
           )}
         </div>
 
-        {/* ── Section C: Procedure Care & Prep Orders (Before / Day-Of / After) ── */}
-        <div className="space-y-3 border-t border-p-border pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-p-primary">
-              <ClipboardList size={16} /> Procedure Care &amp; Prep Orders
-            </h3>
-            <span className="text-xs text-p-muted">1-click insert Before Surgery, Day-Of Prep, or After Discharge guidance</span>
-          </div>
+        {/* ── Section C: Procedure Care & Prep Orders (OPD mode) ── */}
+        {mode === "rx" && (
+          <div className="space-y-3 border-t border-p-border pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-p-primary">
+                <ClipboardList size={16} /> Procedure Care &amp; Prep Orders
+              </h3>
+              <span className="text-xs text-p-muted">1-click insert Before Surgery, Day-Of Prep, or After Discharge guidance</span>
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            {(["before_surgery", "day_of_surgery", "after_discharge"] as AdvicePhase[]).map((ph) => {
-              const hasText =
-                (ph === "before_surgery" && beforeSurgery.trim()) ||
-                (ph === "day_of_surgery" && dayOfSurgery.trim()) ||
-                (ph === "after_discharge" && afterDischarge.trim());
-              return (
-                <button
-                  key={ph}
-                  type="button"
-                  onClick={() => setActiveCarePhase(ph)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
-                    activeCarePhase === ph
-                      ? "bg-p-primary text-white border-p-primary"
-                      : "bg-white border-p-border text-p-text hover:bg-p-mint/30"
-                  }`}
-                >
-                  {ADVICE_PHASE_LABELS[ph]} {hasText ? "●" : ""}
-                </button>
-              );
-            })}
-          </div>
+            <div className="flex flex-wrap gap-2">
+              {(["before_surgery", "day_of_surgery", "after_discharge"] as AdvicePhase[]).map((ph) => {
+                const hasText =
+                  (ph === "before_surgery" && beforeSurgery.trim()) ||
+                  (ph === "day_of_surgery" && dayOfSurgery.trim()) ||
+                  (ph === "after_discharge" && afterDischarge.trim());
+                return (
+                  <button
+                    key={ph}
+                    type="button"
+                    onClick={() => setActiveCarePhase(ph)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
+                      activeCarePhase === ph
+                        ? "bg-p-primary text-white border-p-primary"
+                        : "bg-white border-p-border text-p-text hover:bg-p-mint/30"
+                    }`}
+                  >
+                    {ADVICE_PHASE_LABELS[ph]} {hasText ? "●" : ""}
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Saved presets for active phase */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-p-muted">Insert template:</span>
-            {catalog.adviceTemplates
-              .filter((a) => a.phase === activeCarePhase)
-              .map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => insertCareSheet(activeCarePhase, a.content)}
-                  className="rounded-lg border border-p-border bg-p-mint/30 px-2.5 py-1 text-xs font-medium text-p-primary hover:bg-p-mint/60"
-                >
-                  + {a.procedure}: {a.title}
-                </button>
-              ))}
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-p-muted">Insert template:</span>
+              {catalog.adviceTemplates
+                .filter((a) => a.phase === activeCarePhase)
+                .map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => insertCareSheet(activeCarePhase, a.content)}
+                    className="rounded-lg border border-p-border bg-p-mint/30 px-2.5 py-1 text-xs font-medium text-p-primary hover:bg-p-mint/60"
+                  >
+                    + {a.procedure}: {a.title}
+                  </button>
+                ))}
+            </div>
 
-          {activeCarePhase === "before_surgery" && (
-            <textarea
-              rows={4}
-              className="p-input text-xs leading-relaxed"
-              placeholder="Before surgery care (or click a template chip above)..."
-              value={beforeSurgery}
-              onChange={(e) => setBeforeSurgery(e.target.value)}
-            />
+            {activeCarePhase === "before_surgery" && (
+              <AutoTextarea
+                minRows={3}
+                className="text-xs"
+                placeholder="Before surgery care (or click a template chip above)..."
+                value={beforeSurgery}
+                onChange={(e) => setBeforeSurgery(e.target.value)}
+              />
+            )}
+            {activeCarePhase === "day_of_surgery" && (
+              <AutoTextarea
+                minRows={3}
+                className="text-xs"
+                placeholder="On day of surgery prep orders (NPO, antiseptic shower, jewellery removal)..."
+                value={dayOfSurgery}
+                onChange={(e) => setDayOfSurgery(e.target.value)}
+              />
+            )}
+            {activeCarePhase === "after_discharge" && (
+              <AutoTextarea
+                minRows={3}
+                className="text-xs"
+                placeholder="After discharge care instructions (wound care, garments, diet, warning signs)..."
+                value={afterDischarge}
+                onChange={(e) => setAfterDischarge(e.target.value)}
+              />
+            )}
+          </div>
+        )}
+
+        {/* ── Section D: Advice (OPD mode) & Follow-Up ── */}
+        <div className={`grid gap-4 border-t border-p-border pt-5 ${mode === "rx" ? "sm:grid-cols-2" : ""}`}>
+          {mode === "rx" && (
+            <div>
+              <label className="p-label" htmlFor="rx-advice">
+                Advice
+              </label>
+              <AutoTextarea
+                id="rx-advice"
+                minRows={2}
+                className="text-sm"
+                placeholder="Diet, lifestyle, precautions or patient-specific advice..."
+                value={advice}
+                onChange={(e) => setAdvice(e.target.value)}
+              />
+            </div>
           )}
-          {activeCarePhase === "day_of_surgery" && (
-            <textarea
-              rows={4}
-              className="p-input text-xs leading-relaxed"
-              placeholder="On day of surgery prep orders (NPO, antiseptic shower, jewellery removal)..."
-              value={dayOfSurgery}
-              onChange={(e) => setDayOfSurgery(e.target.value)}
-            />
-          )}
-          {activeCarePhase === "after_discharge" && (
-            <textarea
-              rows={4}
-              className="p-input text-xs leading-relaxed"
-              placeholder="After discharge care instructions (wound care, garments, diet, warning signs)..."
-              value={afterDischarge}
-              onChange={(e) => setAfterDischarge(e.target.value)}
-            />
-          )}
-        </div>
-
-        {/* ── Section D: General Advice & Follow-Up ── */}
-        <div className="grid gap-4 sm:grid-cols-2 border-t border-p-border pt-5">
-          <div>
-            <label className="p-label" htmlFor="rx-advice">Additional Notes / Diet Advice</label>
-            <textarea
-              id="rx-advice"
-              rows={2}
-              className="p-input text-xs"
-              placeholder="Any extra patient-specific note..."
-              value={advice}
-              onChange={(e) => setAdvice(e.target.value)}
-            />
-          </div>
           <div className="space-y-1.5">
-            <label className="p-label" htmlFor="rx-fu">Follow-up</label>
+            <label className="p-label" htmlFor="rx-fu">
+              Follow-up
+            </label>
             <input
               id="rx-fu"
               className="p-input text-sm"
@@ -1053,7 +1630,7 @@ export function TypedRx({
               onChange={(e) => setFollowUp(e.target.value)}
             />
             <div className="flex flex-wrap gap-1">
-              {QUICK_FOLLOWUPS.slice(0, 3).map((fu) => (
+              {QUICK_FOLLOWUPS.slice(0, 4).map((fu) => (
                 <button
                   key={fu}
                   type="button"
@@ -1070,7 +1647,7 @@ export function TypedRx({
         {/* ── Action Buttons ── */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 border-t border-p-border pt-4">
           <button type="button" onClick={() => setPreviewOpen(true)} className="p-btn p-btn-ghost text-xs sm:text-sm">
-            <Eye size={15} /> Preview Rx
+            <Eye size={15} /> {mode === "discharge" ? "Preview Summary" : "Preview Rx"}
           </button>
           <button
             type="button"
@@ -1079,8 +1656,14 @@ export function TypedRx({
           >
             <Download size={15} /> Download PDF
           </button>
-          <button type="button" disabled={busy} onClick={saveToVisit} className="p-btn col-span-2 sm:col-auto sm:ml-auto text-xs sm:text-sm">
-            <Check size={16} /> {busy ? "Saving PDF..." : "Save to this visit"}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={saveToVisit}
+            className="p-btn col-span-2 sm:col-auto sm:ml-auto text-xs sm:text-sm"
+          >
+            <Check size={16} />{" "}
+            {busy ? "Saving PDF..." : mode === "discharge" ? "Save Discharge Summary" : "Save to this visit"}
           </button>
         </div>
 
@@ -1093,36 +1676,137 @@ export function TypedRx({
 
       {/* ── Live Print Preview Modal ── */}
       {previewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-gray-200 pb-3">
               <div>
+                <span className="inline-block mb-1 rounded-md bg-[#173d32] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                  {mode === "discharge" ? "Discharge Summary" : "OPD Prescription"}
+                </span>
                 <h3 className="text-lg font-bold text-[#173d32]">{doctor}</h3>
-                <p className="text-xs text-gray-500">NABH-Accredited Surgical Care · Delhi &amp; NCR · DMC Reg. No. 76143 · +91 96672 07009</p>
+                <p className="text-xs text-gray-500">
+                  NABH-Accredited Surgical Care · Delhi &amp; NCR · DMC Reg. No. 76143 · +91 96672 07009
+                </p>
               </div>
               <button type="button" onClick={() => setPreviewOpen(false)} className="p-1 text-gray-500 hover:text-black">
                 <X size={20} />
               </button>
             </div>
-            <div className="rounded-lg bg-gray-50 p-3 text-xs flex flex-wrap justify-between gap-2">
-              <span><strong>Patient:</strong> {patient}</span>
-              <span><strong>Date:</strong> {new Date().toLocaleDateString("en-IN")}</span>
+
+            <div className="rounded-lg bg-gray-50 p-3 text-xs space-y-1.5">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span><strong>Patient:</strong> {patient}</span>
+                <span><strong>Date:</strong> {new Date().toLocaleDateString("en-IN")}</span>
+              </div>
+              {mode === "discharge" && (
+                <div className="flex flex-wrap justify-between gap-2 border-t border-gray-200 pt-1.5 text-[#173d32]">
+                  <span><strong>Date of Surgery:</strong> {formatDisplayDate(dateOfSurgery) || "—"}</span>
+                  <span><strong>Date of Discharge:</strong> {formatDisplayDate(dateOfDischarge) || "—"}</span>
+                </div>
+              )}
+              {mode === "discharge" && (procedurePerformed.trim() || procedurePlan.trim()) && (
+                <p><strong>Procedure:</strong> {procedurePerformed.trim() || procedurePlan.trim()}</p>
+              )}
             </div>
-            {notes.trim() && (
-              <div className="text-xs"><strong className="text-[#173d32]">Clinical Notes:</strong> {notes}</div>
+
+            {allergy.trim() && (
+              <div className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 whitespace-pre-wrap">
+                <strong>ALLERGIES:</strong> {allergy}
+              </div>
             )}
+
+            {mode === "discharge" ? (
+              <>
+                {dischargeAdvice.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Discharge</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{dischargeAdvice}</pre>
+                  </div>
+                )}
+                {careAdvice.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Care</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{careAdvice}</pre>
+                  </div>
+                )}
+                {medicationAdvice.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Medication</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{medicationAdvice}</pre>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {notes.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Clinical Notes / Impression</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{notes}</pre>
+                  </div>
+                )}
+                {hpi.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">History of Presenting Illness</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{hpi}</pre>
+                  </div>
+                )}
+                {pastHistory.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Past History</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{pastHistory}</pre>
+                  </div>
+                )}
+                {familyHistory.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Family History</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{familyHistory}</pre>
+                  </div>
+                )}
+                {ongoingMedication.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Ongoing Medication</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{ongoingMedication}</pre>
+                  </div>
+                )}
+                {examination.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Examination</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{examination}</pre>
+                  </div>
+                )}
+                {procedurePlan.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Procedure Plan</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{procedurePlan}</pre>
+                  </div>
+                )}
+              </>
+            )}
+
             {rows.some((r) => r.drug.trim()) && (
               <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1.5">Rx Medications</p>
+                <p className="text-xs font-bold uppercase text-[#173d32] mb-1.5">
+                  {mode === "discharge" ? "Discharge Medications (Rx)" : "Rx Medications"}
+                </p>
                 <ul className="space-y-1 text-xs">
-                  {rows.filter((r) => r.drug.trim()).map((r, i) => (
-                    <li key={i} className="border-b border-gray-100 py-1">
-                      <strong>{i + 1}. {r.drug}</strong> — {r.dose} · {r.freq} · {r.days} {r.timing ? `(${r.timing})` : ""}
-                    </li>
-                  ))}
+                  {rows
+                    .filter((r) => r.drug.trim())
+                    .map((r, i) => (
+                      <li key={i} className="border-b border-gray-100 py-1">
+                        <strong>
+                          {i + 1}. {r.drug}
+                        </strong>{" "}
+                        — {r.dose} · {r.freq} · {r.days} {r.timing ? `(${r.timing})` : ""}
+                      </li>
+                    ))}
                 </ul>
               </div>
             )}
+
             {investigations.length > 0 && (
               <div>
                 <p className="text-xs font-bold uppercase text-[#173d32] mb-1.5">Advised Investigations</p>
@@ -1131,38 +1815,57 @@ export function TypedRx({
                 </p>
               </div>
             )}
-            {beforeSurgery.trim() && (
-              <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Before Surgery Care</p>
-                <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{beforeSurgery}</pre>
-              </div>
+
+            {mode === "rx" && (
+              <>
+                {beforeSurgery.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Before Surgery Care</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{beforeSurgery}</pre>
+                  </div>
+                )}
+                {dayOfSurgery.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">On Day of Surgery Prep Orders</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{dayOfSurgery}</pre>
+                  </div>
+                )}
+                {afterDischarge.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">After Discharge Care</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{afterDischarge}</pre>
+                  </div>
+                )}
+                {advice.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{advice}</pre>
+                  </div>
+                )}
+              </>
             )}
-            {dayOfSurgery.trim() && (
-              <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1">On Day of Surgery Prep Orders</p>
-                <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{dayOfSurgery}</pre>
-              </div>
-            )}
-            {afterDischarge.trim() && (
-              <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1">After Discharge Care</p>
-                <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{afterDischarge}</pre>
-              </div>
-            )}
-            {advice.trim() && (
-              <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Additional Advice</p>
-                <p className="text-xs text-gray-700">{advice}</p>
-              </div>
-            )}
+
             {followUp.trim() && (
               <div className="rounded-lg bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-900">
                 Follow-up: {followUp}
               </div>
             )}
+
             <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
-              <button type="button" onClick={() => setPreviewOpen(false)} className="p-btn p-btn-ghost !min-h-9 text-xs">Close</button>
-              <button type="button" disabled={busy} onClick={() => { setPreviewOpen(false); saveToVisit(); }} className="p-btn !min-h-9 text-xs">Save to visit</button>
+              <button type="button" onClick={() => setPreviewOpen(false)} className="p-btn p-btn-ghost !min-h-9 text-xs">
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setPreviewOpen(false);
+                  saveToVisit();
+                }}
+                className="p-btn !min-h-9 text-xs"
+              >
+                {mode === "discharge" ? "Save Discharge Summary" : "Save to visit"}
+              </button>
             </div>
           </div>
         </div>
