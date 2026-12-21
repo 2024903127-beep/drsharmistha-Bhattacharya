@@ -107,10 +107,66 @@ export function Workspace({
         </div>
         <aside className="glass h-fit p-5">
           <h2 className="text-lg">Saved for this visit</h2>
-          {docs.length === 0 ? <p className="mt-2 text-sm text-p-muted">Nothing saved yet. Documents you save here are attached to {appt.patient}.</p> : (
-            <ul className="mt-3 space-y-4 text-sm">{docs.map((d) => <li key={d.id}><p className="break-all font-semibold">{d.name}</p><p className="mb-2 text-xs text-p-muted">{d.kind}, {d.at}</p>{d.local ? <p className="text-xs text-p-muted">Saved locally (no database).</p> : <DocActions id={d.id} kind="prescription" />}</li>)}</ul>
+          {docs.length === 0 ? (
+            <p className="mt-2 text-sm text-p-muted">
+              Nothing saved yet. Documents you save here are attached to {appt.patient}.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-4 text-sm">
+              {docs.map((d, idx) => {
+                const isPad = d.kind === "A4 pad PDF";
+                const latestPadIdx = docs.findIndex((x) => x.kind === "A4 pad PDF");
+                const isLatestPad = isPad && idx === latestPadIdx;
+                const isOlderPad = isPad && idx > latestPadIdx;
+                const pageMatch = d.name.match(/-(\d+)pages?\.pdf$/i);
+                const pageLabel = pageMatch ? `${pageMatch[1]} page${pageMatch[1] === "1" ? "" : "s"}` : null;
+
+                return (
+                  <li
+                    key={d.id}
+                    className={`rounded-xl border p-3 transition-colors ${
+                      isLatestPad
+                        ? "border-p-primary/40 bg-p-mint/35"
+                        : isOlderPad
+                          ? "border-p-border/70 bg-white/50 opacity-70"
+                          : "border-p-border bg-white/70"
+                    }`}
+                  >
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                      {isLatestPad && (
+                        <span className="rounded-md bg-p-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                          Latest{pageLabel ? ` · ${pageLabel}` : ""}
+                        </span>
+                      )}
+                      {isOlderPad && (
+                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900">
+                          Earlier version{pageLabel ? ` · ${pageLabel}` : ""}
+                        </span>
+                      )}
+                    </div>
+                    <p className="break-all font-semibold text-xs sm:text-sm">{d.name}</p>
+                    <p className="mb-2 text-xs text-p-muted">
+                      {d.kind}
+                      {pageLabel ? ` · ${pageLabel}` : ""}, {d.at}
+                    </p>
+                    {isOlderPad && (
+                      <p className="mb-2 text-[11px] text-amber-900">
+                        A newer combined PDF is saved above. Send the top file instead.
+                      </p>
+                    )}
+                    {d.local ? (
+                      <p className="text-xs text-p-muted">Saved locally (no database).</p>
+                    ) : (
+                      <DocActions id={d.id} kind="prescription" />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          <p className="mt-4 text-xs text-p-muted">Send gives the patient a secure link on WhatsApp and email. It expires after 30 days.</p>
+          <p className="mt-4 text-xs text-p-muted">
+            Send attaches the PDF on WhatsApp and email (with a 30-day secure backup link). For multi-page notes, always send the latest combined file.
+          </p>
         </aside>
       </div>
     </>

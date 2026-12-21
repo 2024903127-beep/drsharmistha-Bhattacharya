@@ -1158,41 +1158,133 @@ export function A4Pad({
     };
   }, [galleryOpen]);
 
-  async function makePdf() {
-    flushDraftNow();
-    const nonEmpty = pagesRef.current.filter((p) => p.strokes.length > 0);
-    const toExport = nonEmpty.length > 0 ? nonEmpty : [pagesRef.current[0]];
+  async function renderCombinedPdf(toExport: PadPage[], jpegQuality: number, scaleFactor = 1) {
+    const outW = Math.round(W * S * scaleFactor);
+    const outH = Math.round(H * S * scaleFactor);
+
+    // Reuse a single triple of offscreen canvases across all pages so iPadOS Safari
+    // never hits its per-tab canvas memory limit on 3+ page prescriptions.
+    const b = document.createElement("canvas");
+    b.width = W * S;
+    b.height = H * S;
+    const bg = b.getContext("2d")!;
+
+    const k = document.createElement("canvas");
+    k.width = W * S;
+    k.height = H * S;
+    const kg = k.getContext("2d")!;
+
+    const out = document.createElement("canvas");
+    out.width = outW;
+    out.height = outH;
+    const og = out.getContext("2d")!;
 
     const { jsPDF } = await import("jspdf");
-    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+    const stamp = Date.now().toString(36);
 
-    for (let i = 0; i < toExport.length; i++) {
-      if (i > 0) pdf.addPage();
-      const sheet = renderOffscreenPage(
-        toExport[i],
-        {
+    try {
+      for (let i = 0; i < toExport.length; i++) {
+        if (i > 0) pdf.addPage("a4", "portrait");
+
+        // 1) Draw base letterhead/lines on isolated base layer
+        bg.save();
+        bg.setTransform(1, 0, 0, 1, 0, 0);
+        bg.clearRect(0, 0, b.width, b.height);
+        bg.restore();
+        renderBaseLayer(bg, {
+          letterhead: toExport[i].letterhead,
+          ruled: toExport[i].ruled,
           patient,
           dateStr: dateStrRef.current,
           pageIdx: i,
           totalPages: toExport.length,
-        },
-        W * S,
-        H * S,
-      );
-      pdf.addImage(sheet.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+        });
+
+        // 2) Draw strokes/erasers on isolated ink layer (destination-out never erases letterhead)
+        kg.save();
+        kg.globalCompositeOperation = "source-over";
+        kg.setTransform(1, 0, 0, 1, 0, 0);
+        kg.clearRect(0, 0, k.width, k.height);
+        kg.restore();
+        toExport[i].strokes.forEach((s) => drawStroke(kg, s));
+
+        // 3) Composite onto output white canvas
+        og.save();
+        og.setTransform(1, 0, 0, 1, 0, 0);
+        og.fillStyle = "#fff";
+        og.fillRect(0, 0, outW, outH);
+        og.drawImage(b, 0, 0, outW, outH);
+        og.drawImage(k, 0, 0, outW, outH);
+        og.restore();
+
+        const dataUrl = out.toDataURL("image/jpeg", jpegQuality);
+        pdf.addImage(dataUrl, "JPEG", 0, 0, 210, 297, `pad-p${i + 1}-${stamp}`, "FAST");
+      }
+    } finally {
+      // Immediately release Safari/WebKit GPU backing stores
+      b.width = 0;
+      b.height = 0;
+      k.width = 0;
+      k.height = 0;
+      out.width = 0;
+      out.height = 0;
     }
 
-    return { pdf, count: toExport.length };
+    if (pdf.getNumberOfPages() !== toExport.length) {
+      throw new Error(`Combined PDF expected ${toExport.length} pages but produced ${pdf.getNumberOfPages()}.`);
+    }
+
+    return pdf;
   }
 
-  const fname = `prescription-${patient.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.pdf`;
+  async function makePdf() {
+    // Commit any active in-flight stroke before snapshotting all pages
+    if (cur.current && cur.current.pts.length > 0) {
+      strokes.current.push(cur.current);
+      cur.current = null;
+      activePointerId.current = null;
+      activePointerType.current = null;
+      lastDrawnIdx.current = 0;
+    }
+    flushDraftNow();
+    syncActiveIntoDeck(false);
+
+    const nonEmpty = pagesRef.current.filter((p) => p.strokes.length > 0);
+    const toExport = nonEmpty.length > 0 ? nonEmpty : [pagesRef.current[0]];
+
+    const baseQuality = toExport.length >= 7 ? 0.7 : toExport.length >= 4 ? 0.78 : 0.86;
+    let pdf = await renderCombinedPdf(toExport, baseQuality, 1);
+    let blob = pdf.output("blob");
+
+    // Keep combined PDF safely below the 4 MB server upload cap on Vercel
+    const SAFE_MAX_BYTES = 3.8 * 1024 * 1024;
+    if (blob.size > SAFE_MAX_BYTES) {
+      pdf = await renderCombinedPdf(toExport, 0.62, 0.85);
+      blob = pdf.output("blob");
+    }
+    if (blob.size > SAFE_MAX_BYTES) {
+      pdf = await renderCombinedPdf(toExport, 0.52, 0.72);
+      blob = pdf.output("blob");
+    }
+
+    return { pdf, blob, count: toExport.length };
+  }
+
+  const makeFname = (count: number) => {
+    const slug = patient.toLowerCase().replace(/\s+/g, "-");
+    const day = new Date().toISOString().slice(0, 10);
+    return `prescription-${slug}-${day}-${count}${count === 1 ? "page" : "pages"}.pdf`;
+  };
 
   async function download() {
     setBusy(true);
     try {
       const { pdf, count } = await makePdf();
-      pdf.save(fname);
-      flashMsg(`Downloaded ${count}-page PDF.`);
+      pdf.save(makeFname(count));
+      flashMsg(count > 1 ? `Downloaded combined ${count}-page PDF.` : "Downloaded 1-page PDF.");
+    } catch (e) {
+      flashMsg((e as Error).message || "Could not create PDF.");
     } finally {
       setBusy(false);
     }
@@ -1202,10 +1294,14 @@ export function A4Pad({
     setBusy(true);
     setMsg("");
     try {
-      const { pdf, count } = await makePdf();
-      const blob = pdf.output("blob");
-      await onSave(new File([blob], fname, { type: "application/pdf" }), "A4 pad PDF");
-      flashMsg(count > 1 ? `Saved ${count}-page prescription to this visit.` : "Saved to this visit.");
+      const { blob, count } = await makePdf();
+      const name = makeFname(count);
+      await onSave(new File([blob], name, { type: "application/pdf" }), "A4 pad PDF");
+      flashMsg(
+        count > 1
+          ? `Combined ${count}-page PDF saved! Send the top "Latest" file on the right to share all ${count} pages.`
+          : "Saved 1-page PDF to this visit.",
+      );
     } catch (e) {
       flashMsg((e as Error).message);
     } finally {
