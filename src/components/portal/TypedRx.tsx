@@ -85,6 +85,8 @@ type Props = {
   doctor: string;
   initialCatalog: ClinicalCatalog;
   previousRx?: SavedRxData | null;
+  initialRx?: SavedRxData | null;
+  initialDischarge?: SavedRxData | null;
   onSave: (file: File, kind: string) => Promise<void>;
 };
 
@@ -157,8 +159,11 @@ export function TypedRx({
   doctor,
   initialCatalog,
   previousRx,
+  initialRx,
+  initialDischarge,
   onSave,
 }: Props) {
+  const seed = initialRx ?? initialDischarge ?? null;
   const [catalog, setCatalog] = useState<ClinicalCatalog>(initialCatalog);
   const [internalMode, setInternalMode] = useState<RxDocMode>(controlledMode ?? "rx");
   const mode = controlledMode ?? internalMode;
@@ -168,33 +173,54 @@ export function TypedRx({
     onModeChange?.(next);
   };
 
-  // OPD Clinical History & Assessment State
-  const [notes, setNotes] = useState("");
-  const [hpi, setHpi] = useState("");
-  const [pastHistory, setPastHistory] = useState("");
-  const [familyHistory, setFamilyHistory] = useState("");
-  const [allergy, setAllergy] = useState("");
-  const [ongoingMedication, setOngoingMedication] = useState("");
-  const [examination, setExamination] = useState("");
-  const [procedurePlan, setProcedurePlan] = useState("");
+  // OPD Clinical History & Assessment State (pre-filled when re-opening a saved visit)
+  const [notes, setNotes] = useState(seed?.notes ?? "");
+  const [hpi, setHpi] = useState(seed?.hpi ?? "");
+  const [pastHistory, setPastHistory] = useState(seed?.pastHistory ?? "");
+  const [familyHistory, setFamilyHistory] = useState(seed?.familyHistory ?? "");
+  const [allergy, setAllergy] = useState(seed?.allergy ?? "");
+  const [ongoingMedication, setOngoingMedication] = useState(seed?.ongoingMedication ?? "");
+  const [examination, setExamination] = useState(seed?.examination ?? "");
+  const [procedurePlan, setProcedurePlan] = useState(seed?.procedurePlan ?? "");
   const [historyOpen, setHistoryOpen] = useState(true);
 
   // Medicines, Investigations & Procedure Care State
-  const [rows, setRows] = useState<RxMedicineRow[]>([{ ...EMPTY_ROW }]);
-  const [investigations, setInvestigations] = useState<SelectedInvestigation[]>([]);
-  const [beforeSurgery, setBeforeSurgery] = useState("");
-  const [dayOfSurgery, setDayOfSurgery] = useState("");
-  const [afterDischarge, setAfterDischarge] = useState("");
-  const [advice, setAdvice] = useState("");
-  const [followUp, setFollowUp] = useState("");
+  const [rows, setRows] = useState<RxMedicineRow[]>(() =>
+    seed?.medicines?.length
+      ? seed.medicines.map((m) => ({
+          drug: m.name,
+          dose: m.dose,
+          freq: m.freq,
+          days: m.days,
+          timing: m.timing || "",
+        }))
+      : [{ ...EMPTY_ROW }],
+  );
+  const [investigations, setInvestigations] = useState<SelectedInvestigation[]>(() =>
+    seed?.investigations?.length
+      ? seed.investigations.map((i, idx) => ({
+          key: `saved-${idx}-${i.name.toLowerCase().replace(/\s+/g, "-")}`,
+          name: i.name,
+          bodyPart: i.bodyPart,
+        }))
+      : [],
+  );
+  const [beforeSurgery, setBeforeSurgery] = useState(seed?.beforeSurgery ?? "");
+  const [dayOfSurgery, setDayOfSurgery] = useState(seed?.dayOfSurgery ?? "");
+  const [afterDischarge, setAfterDischarge] = useState(seed?.afterDischarge ?? "");
+  const [advice, setAdvice] = useState(seed?.advice ?? "");
+  const [followUp, setFollowUp] = useState(seed?.followUp ?? "");
 
   // OT Discharge Summary Template State
-  const [dateOfSurgery, setDateOfSurgery] = useState("");
-  const [dateOfDischarge, setDateOfDischarge] = useState(() => new Date().toISOString().slice(0, 10));
-  const [procedurePerformed, setProcedurePerformed] = useState("");
-  const [dischargeAdvice, setDischargeAdvice] = useState("");
-  const [careAdvice, setCareAdvice] = useState("");
-  const [medicationAdvice, setMedicationAdvice] = useState("");
+  const disSeed = initialDischarge ?? initialRx ?? null;
+  const [dateOfSurgery, setDateOfSurgery] = useState(disSeed?.dateOfSurgery ?? "");
+  const [dateOfDischarge, setDateOfDischarge] = useState(
+    () => disSeed?.dateOfDischarge || new Date().toISOString().slice(0, 10),
+  );
+  const [procedurePerformed, setProcedurePerformed] = useState(disSeed?.procedurePerformed ?? "");
+  const [dischargeAdvice, setDischargeAdvice] = useState(disSeed?.dischargeAdvice ?? "");
+  const [careAdvice, setCareAdvice] = useState(disSeed?.careAdvice ?? "");
+  const [medicationAdvice, setMedicationAdvice] = useState(disSeed?.medicationAdvice ?? "");
 
   // Interactive UI controls
   const [medSearch, setMedSearch] = useState("");
@@ -804,10 +830,21 @@ export function TypedRx({
         body: JSON.stringify({ patientId, appointmentId, snapshot: { ...snapshot, service } }),
       }).catch(() => {});
 
+      // Save editable state specifically for this visit so re-opening restores all typed fields
+      fetch(`/api/staff/consultations/${appointmentId}/draft`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          mode === "discharge"
+            ? { dischargeSnapshot: { ...snapshot, service } }
+            : { rxSnapshot: { ...snapshot, service } },
+        ),
+      }).catch(() => {});
+
       setMsg(
         mode === "discharge"
-          ? "Saved OT Discharge Summary PDF to this visit."
-          : "Saved prescription PDF to this visit.",
+          ? "Added OT Discharge Summary to this visit packet."
+          : "Added typed prescription to this visit packet.",
       );
     } catch (e) {
       setMsg((e as Error).message);

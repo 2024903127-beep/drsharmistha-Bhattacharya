@@ -7,7 +7,15 @@ import { fmtWhen, ago, istDate } from "./fmt";
 export type Appt = { id: string; ref: string; patientId: string; patient: string; phone: string; service: string; when: string; startsAt: string; mode: "Online" | "In person"; status: string; fee: number; meetLink: string | null; isToday: boolean };
 export type Lead = { id: string; name: string; phone: string; interest: string; source: string; status: string; when: string };
 export type Pay = { id: string; ref: string; patient: string; amount: number; method: string; status: string; when: string; canRefund: boolean };
-export type DocRow = { id: string; kind: string; filename: string; size: number; when: string };
+export type DocRow = {
+  id: string;
+  appointmentId: string | null;
+  kind: string;
+  filename: string;
+  size: number;
+  when: string;
+  createdAt: string;
+};
 export type StaffRow = { id: string; name: string; email: string; role: string; active: boolean; phone?: string | null };
 
 const statusLabel: Record<string, string> = { held: "Pending payment", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled", expired: "Cancelled", conflict: "Payment conflict" };
@@ -62,7 +70,7 @@ export async function getPatient(id: string) {
   if (!p) return null;
   const [{ data: ap }, { data: dc }] = await Promise.all([
     db().from("appointments").select(SEL).eq("patient_id", id).neq("status", "expired").order("starts_at", { ascending: false }),
-    db().from("documents").select("id,kind,filename,size_bytes,created_at").eq("patient_id", id).order("created_at", { ascending: false }),
+    db().from("documents").select("id,appointment_id,kind,filename,size_bytes,created_at").eq("patient_id", id).order("created_at", { ascending: false }),
   ]);
   return {
     id: p.id,
@@ -71,8 +79,34 @@ export async function getPatient(id: string) {
     phone: p.phone,
     email: p.email ?? "",
     appts: (ap ?? []).map(mapAppt),
-    docs: (dc ?? []).map((d: any): DocRow => ({ id: d.id, kind: d.kind, filename: d.filename, size: d.size_bytes, when: ago(d.created_at) })),
+    docs: (dc ?? []).map((d: any): DocRow => ({
+      id: d.id,
+      appointmentId: d.appointment_id ?? null,
+      kind: d.kind,
+      filename: d.filename,
+      size: d.size_bytes,
+      when: ago(d.created_at),
+      createdAt: d.created_at,
+    })),
   };
+}
+
+export async function listAppointmentDocs(appointmentId: string): Promise<DocRow[]> {
+  if (!dbConfigured() || !appointmentId) return [];
+  const { data } = await db()
+    .from("documents")
+    .select("id,appointment_id,kind,filename,size_bytes,created_at")
+    .eq("appointment_id", appointmentId)
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((d: any): DocRow => ({
+    id: d.id,
+    appointmentId: d.appointment_id ?? null,
+    kind: d.kind,
+    filename: d.filename,
+    size: d.size_bytes,
+    when: ago(d.created_at),
+    createdAt: d.created_at,
+  }));
 }
 
 export async function listLeads(): Promise<Lead[]> {

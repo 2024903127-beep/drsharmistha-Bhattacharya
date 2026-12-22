@@ -380,10 +380,12 @@ function toMeta(pages: PadPage[]): PageMeta[] {
 export function A4Pad({
   id,
   patient,
+  initialDraft,
   onSave,
 }: {
   id: string;
   patient: string;
+  initialDraft?: SerializedDraftV2 | null;
   onSave: (f: File, kind: string) => Promise<void>;
 }) {
   const base = useRef<HTMLCanvasElement>(null);
@@ -588,31 +590,38 @@ export function A4Pad({
     };
   }, [cancelPendingBackgroundWork, drawBase, flushDraftNow, redraw]);
 
-  // Load saved single-page or multi-page draft
+  // Load saved single-page or multi-page draft (prefers local draft if present, otherwise restores server visit draft)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
-      if (raw) {
-        const loaded = parseDraft(raw);
-        if (loaded) {
-          pagesRef.current = loaded.pages;
-          activeIdxRef.current = loaded.activeIdx;
-          const active = loaded.pages[loaded.activeIdx];
-          strokes.current = active.strokes;
-          redo.current = active.redo;
-          setActiveIdx(loaded.activeIdx);
-          setLetterhead(active.letterhead);
-          setRuled(active.ruled);
-          drawBaseFor(active.letterhead, active.ruled, loaded.activeIdx, loaded.pages.length);
-          redraw();
-          setN({ u: active.strokes.length, r: active.redo.length });
-          setPageMeta(toMeta(loaded.pages));
-        }
+      const localLoaded = raw ? parseDraft(raw) : null;
+      const localHasInk = Boolean(localLoaded?.pages.some((p) => p.strokes.length > 0));
+
+      const serverLoaded =
+        initialDraft && Array.isArray(initialDraft.pages) && initialDraft.pages.length > 0
+          ? parseDraft(JSON.stringify(initialDraft))
+          : null;
+      const serverHasInk = Boolean(serverLoaded?.pages.some((p) => p.strokes.length > 0));
+
+      const chosen = localHasInk ? localLoaded : serverHasInk ? serverLoaded : localLoaded ?? serverLoaded;
+      if (chosen) {
+        pagesRef.current = chosen.pages;
+        activeIdxRef.current = chosen.activeIdx;
+        const active = chosen.pages[chosen.activeIdx];
+        strokes.current = active.strokes;
+        redo.current = active.redo;
+        setActiveIdx(chosen.activeIdx);
+        setLetterhead(active.letterhead);
+        setRuled(active.ruled);
+        drawBaseFor(active.letterhead, active.ruled, chosen.activeIdx, chosen.pages.length);
+        redraw();
+        setN({ u: active.strokes.length, r: active.redo.length });
+        setPageMeta(toMeta(chosen.pages));
       }
     } catch {
       /* ignore corrupt draft */
     }
-  }, [drawBaseFor, key, redraw]);
+  }, [drawBaseFor, initialDraft, key, redraw]);
 
   // Switch cleanly to any page while archiving the current page snapshot
   const switchToPage = useCallback(
@@ -1297,10 +1306,19 @@ export function A4Pad({
       const { blob, count } = await makePdf();
       const name = makeFname(count);
       await onSave(new File([blob], name, { type: "application/pdf" }), "A4 pad PDF");
+      // Persist handwritten pages on the server so re-opening this visit restores strokes on any device
+      try {
+        const padDraft = JSON.parse(serializeDraft(pagesRef.current, activeIdxRef.current));
+        fetch(`/api/staff/consultations/${id}/draft`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ padDraft }),
+        }).catch(() => {});
+      } catch {}
       flashMsg(
         count > 1
-          ? `Combined ${count}-page PDF saved! Send the top "Latest" file on the right to share all ${count} pages.`
-          : "Saved 1-page PDF to this visit.",
+          ? `Added ${count}-page handwritten sheet to this visit packet.`
+          : "Added handwritten page to this visit packet.",
       );
     } catch (e) {
       flashMsg((e as Error).message);
