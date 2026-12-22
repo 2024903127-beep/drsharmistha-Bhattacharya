@@ -940,7 +940,7 @@ export function TypedRx({
 
   return (
     <div className="space-y-5">
-      {/* ── Mode Switcher Bar (OPD Prescription vs OT Discharge Summary) ── */}
+      {/* Mode Switcher Bar (OPD Prescription vs OT Discharge Summary) */}
       <div className="solid flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
         <div className="inline-flex rounded-xl bg-p-mint/60 p-1 border border-p-border">
           <button
@@ -980,7 +980,7 @@ export function TypedRx({
         </div>
       </div>
 
-      {/* ── Top Quick Template Kits Strip ── */}
+      {/* Top Quick Template Kits Strip */}
       <div className="solid p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Sparkles size={16} className="text-p-primary" />
@@ -1031,10 +1031,10 @@ export function TypedRx({
         )}
       </div>
 
-      {/* ── Main Builder Surface ── */}
+      {/* Main Builder Surface */}
       <div className="solid p-4 sm:p-6 space-y-6">
         {mode === "discharge" ? (
-          /* ════════════════ OT DISCHARGE SUMMARY TEMPLATE ════════════════ */
+          /* OT DISCHARGE SUMMARY TEMPLATE */
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-p-border pb-3">
               <div>
@@ -1203,7 +1203,7 @@ export function TypedRx({
             </div>
           </div>
         ) : (
-          /* ════════════════ OPD CLINICAL NOTES & HISTORY ════════════════ */
+          /* OPD CLINICAL NOTES & HISTORY */
           <div className="space-y-5">
             {/* Clinical Notes / Impression — Auto-expanding vertical textarea */}
             <div>
@@ -1353,7 +1353,7 @@ export function TypedRx({
           </div>
         )}
 
-        {/* ── Section A: Medicines with Search & Quick Pick ── */}
+        {/* Section A: Medicines with Search & Quick Pick */}
         <div className="space-y-3 border-t border-p-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-semibold text-p-primary">
@@ -1540,7 +1540,7 @@ export function TypedRx({
           </button>
         </div>
 
-        {/* ── Section B: Advised Investigations ── */}
+        {/* Section B: Advised Investigations */}
         <div className="space-y-3 border-t border-p-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-semibold text-p-primary">
@@ -1664,7 +1664,7 @@ export function TypedRx({
           )}
         </div>
 
-        {/* ── Section C: Procedure Care & Prep Orders (OPD mode) ── */}
+        {/* Section C: Procedure Care & Prep Orders (OPD mode) */}
         {mode === "rx" && (
           <div className="space-y-3 border-t border-p-border pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1743,7 +1743,7 @@ export function TypedRx({
           </div>
         )}
 
-        {/* ── Section D: Advice (OPD mode) & Follow-Up ── */}
+        {/* Section D: Advice (OPD mode) & Follow-Up */}
         <div className={`grid gap-4 border-t border-p-border pt-5 ${mode === "rx" ? "sm:grid-cols-2" : ""}`}>
           {mode === "rx" && (
             <div>
@@ -1786,7 +1786,7 @@ export function TypedRx({
           </div>
         </div>
 
-        {/* ── Red Flag Alert & System-Generated Safety Disclaimer (below Follow-up) ── */}
+        {/* Red Flag Alert & System-Generated Safety Disclaimer (below Follow-up) */}
         <div className="rounded-2xl border-2 border-rose-300 bg-rose-50/75 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
@@ -1828,7 +1828,7 @@ export function TypedRx({
           </div>
         </div>
 
-        {/* ── Action Buttons ── */}
+        {/* Action Buttons */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 border-t border-p-border pt-4">
           <button type="button" onClick={() => setPreviewOpen(true)} className="p-btn p-btn-ghost text-xs sm:text-sm">
             <Eye size={15} /> {mode === "discharge" ? "Preview Summary" : "Preview Rx"}
@@ -1858,7 +1858,7 @@ export function TypedRx({
         )}
       </div>
 
-      {/* ── Live Print Preview Modal ── */}
+      {/* Live Print Preview Modal */}
       {previewOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"

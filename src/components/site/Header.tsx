@@ -52,7 +52,7 @@ export function Header() {
 
   return (
     <>
-      {/* ── Top bar ─────────────────────────────────────────────── */}
+      {/* Top bar */}
       <header
         className={`sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow] duration-300 transform-gpu ${
           scrolled
@@ -122,7 +122,7 @@ export function Header() {
         </div>
       </header>
 
-      {/* ── Right-slide drawer (mobile / tablet) ─────────────────── */}
+      {/* Right-slide drawer (mobile / tablet) */}
 
       {/* Backdrop */}
       <div

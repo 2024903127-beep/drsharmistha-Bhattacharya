@@ -2,7 +2,7 @@ import "server-only";
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { createElement as h } from "react";
 
-// ── Brand colours (Dr. Sharmistha — luxury, forest + gold) ──────────────────
+// Brand colours (Dr. Sharmistha — luxury, forest + gold)
 const FOREST   = "#173d32";   // Deep forest green (primary)
 const FOREST_D = "#0f2d24";   // Darker forest for headings
 const FOREST_L = "#f0f7f4";   // Soft green tint
@@ -15,7 +15,7 @@ const INK_100  = "#f8fafc";   // Card bg
 const GREEN_BG  = "#ecfdf5";
 const GREEN_TXT = "#047857";
 
-// ── Shared stylesheet ────────────────────────────────────────────────────────
+// Shared stylesheet
 const s = StyleSheet.create({
   page: { paddingTop: 32, paddingBottom: 48, paddingHorizontal: 36, fontSize: 9, fontFamily: "Helvetica", color: INK_700, backgroundColor: "#fff" },
 
@@ -67,7 +67,7 @@ const s = StyleSheet.create({
   note: { fontSize: 8, color: INK_500, marginTop: 8, fontStyle: "italic" },
 });
 
-// ── Shared header ─────────────────────────────────────────────────────────────
+// Shared header
 function Header(docType: string, docCode: string, dateStr: string) {
   return h(View, { style: s.headerRow },
     h(View, {},
@@ -83,7 +83,7 @@ function Header(docType: string, docCode: string, dateStr: string) {
   );
 }
 
-// ── Shared footer ─────────────────────────────────────────────────────────────
+// Shared footer
 function Footer(docCode: string) {
   const now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return h(View, { style: s.footer, fixed: true },

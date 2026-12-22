@@ -33,7 +33,7 @@ export default function Services() {
         ]}
       />
 
-      {/* ── Hero ─────────────────────────────────────────────────── */}
+      {/* Hero */}
       <section className="relative w-full overflow-hidden bg-forest-deep text-ivory">
         {/* Decorative background gradients */}
         <div
@@ -74,7 +74,7 @@ export default function Services() {
         <div className="gold-line w-full" />
       </section>
 
-      {/* ── Category sections ─────────────────────────────────────── */}
+      {/* Category sections */}
       {categories.map((c, idx) => {
         const isDark = idx % 2 === 1;
         return (

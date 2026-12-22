@@ -17,7 +17,7 @@ export type P = { id: string; full_name: string; phone: string; email?: string |
 export type A = { id: string; ref: string; service: string; starts_at: string; meet_link?: string | null };
 type Ctx = { a?: string; p?: string };
 
-// ── Logging helper ───────────────────────────────────────────────────────────
+// Logging helper
 async function record(c: Ctx, channel: "whatsapp" | "email", template: string, to: string, r: Sent) {
   if (!dbConfigured()) return;
   try {
@@ -65,7 +65,7 @@ async function logEmail(c: Ctx, to: string | null | undefined, template: string,
 const slot = (a: A) => [fmtDateLong(a.starts_at), fmtTime(a.starts_at)] as const;
 const meet = (a: A) => a.meet_link || "shared before your consultation";
 
-// ── Booking confirmed ────────────────────────────────────────────────────────
+// Booking confirmed
 export async function notifyBookingConfirmed(
   a: A,
   p: P,
@@ -138,7 +138,7 @@ export async function notifyBookingConfirmed(
   return out;
 }
 
-// ── Document ready (prescription / report — attaches PDF/photo directly!) ──────
+// Document ready (prescription / report — attaches PDF/photo directly!)
 export async function notifyDocument(
   doc: { id: string; kind: string; filename?: string; mime?: string; storage_key?: string },
   p: P,
@@ -201,7 +201,7 @@ export async function notifyDocument(
   return results;
 }
 
-// ── Change notifications ──────────────────────────────────────────────────────
+// Change notifications
 type Change = "rescheduled" | "cancelled" | "reminder_24h" | "reminder_1h" | "followup";
 
 export async function notifyChange(kind: Change, a: A, p: P) {
@@ -269,7 +269,7 @@ export async function notifyChange(kind: Change, a: A, p: P) {
   return results;
 }
 
-// ── Clinic-side alert ─────────────────────────────────────────────────────────
+// Clinic-side alert
 export async function notifyClinic(subject: string, html: string) {
   const to = process.env.CLINIC_NOTIFY_EMAIL;
   if (!to) return;

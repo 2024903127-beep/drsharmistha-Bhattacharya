@@ -137,7 +137,7 @@ export const WA_TEMPLATES = {
 
 type RawSendResult = Sent & { code?: number };
 
-// ─── Low-level sender ────────────────────────────────────────────────────────
+// Low-level sender
 async function _send(to: string, payload: object): Promise<RawSendResult> {
   if (!whatsappConfigured()) return { ok: false, skipped: true, error: "WhatsApp is not configured" };
   const digits = waDigits(to);
@@ -257,7 +257,7 @@ function buildTemplateComponents(o: {
   return components;
 }
 
-// ─── Template sender (Media-header aware + direct PDF/polite fallback) ────────
+// Template sender (Media-header aware + direct PDF/polite fallback)
 export async function sendTemplate(o: {
   to: string;
   name: string;
@@ -376,7 +376,7 @@ export async function sendTemplate(o: {
   };
 }
 
-// ─── Plain text (works only within 24h customer-initiated window) ─────────────
+// Plain text (works only within 24h customer-initiated window)
 export async function sendTextMessage(to: string, text: string): Promise<Sent> {
   const r = await _send(to, {
     recipient_type: "individual",

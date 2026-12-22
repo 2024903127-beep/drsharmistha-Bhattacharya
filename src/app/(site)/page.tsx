@@ -97,7 +97,7 @@ export default function Home() {
       ]} />
 
       {/* ══════════════════════════════════════════
-          § 1  HERO
+          HERO
       ══════════════════════════════════════════ */}
       <section className="relative w-full overflow-hidden bg-forest-deep text-ivory">
         {/* Background image */}
@@ -122,7 +122,7 @@ export default function Home() {
         {/* Top gold rule */}
         <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent" />
 
-        {/* ── MOBILE layout (< md) ── */}
+        {/* MOBILE layout (< md) */}
         <div className="relative md:hidden px-5 pt-10 pb-6">
           <div className="flex flex-col items-center text-center">
             <div className="lux-label mb-5 justify-center text-gold/80">MCh · AIIMS · 10+ Years</div>
@@ -151,7 +151,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ── TABLET + DESKTOP layout (≥ md) ── */}
+        {/* TABLET + DESKTOP layout (≥ md) */}
         <div className="relative hidden md:grid md:grid-cols-2 lg:grid-cols-[1.15fr_.85fr] md:items-center md:gap-10 lg:gap-14 md:py-24 lg:py-32 wrap">
           <div>
             <div className="lux-label mb-7 text-gold/80">MCh · AIIMS New Delhi · 10+ Years Experience</div>
@@ -216,7 +216,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 2  PROCEDURES
+          PROCEDURES
           Mobile: stacked single-column cards
           Tablet: 2-col grid
           Desktop: 5-col grid
@@ -317,7 +317,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 3  ABOUT — Doctor credentials
+          ABOUT — Doctor credentials
           Mobile: stacked
           Tablet+: side by side
       ══════════════════════════════════════════ */}
@@ -375,7 +375,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 3B VERIFIED CREDENTIALS & CERTIFICATES
+          VERIFIED CREDENTIALS & CERTIFICATES
       ══════════════════════════════════════════ */}
       <section id="credentials" className="bg-sage border-y border-forest/10 w-full py-14 md:py-20 overflow-hidden">
         <RevealOnScroll className="wrap">
@@ -401,7 +401,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 4  WHY US — Glassmorphic pillars
+          WHY US — Glassmorphic pillars
       ══════════════════════════════════════════ */}
       <section className="section-contain relative w-full overflow-hidden bg-forest py-16 md:py-24 lg:py-28">
         <div className="absolute inset-0 opacity-[.06]" style={{ backgroundImage: "repeating-linear-gradient(-45deg, #b99a65 0, #b99a65 1px, transparent 0, transparent 50%)", backgroundSize: "28px 28px" }} />
@@ -431,7 +431,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 5  PATIENT JOURNEY — Timeline
+          PATIENT JOURNEY — Timeline
           Mobile: single col with compact cards
           Desktop: sticky left + right timeline
       ══════════════════════════════════════════ */}
@@ -464,7 +464,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 6  TESTIMONIALS — Glass cards
+          TESTIMONIALS — Glass cards
       ══════════════════════════════════════════ */}
       <section className="section-contain relative w-full overflow-hidden bg-forest-deep py-16 md:py-24 lg:py-28">
         <div className="absolute inset-0 opacity-[.05]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #b99a65 1px, transparent 0)", backgroundSize: "24px 24px" }} />
@@ -508,7 +508,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 7  HOSPITAL
+          HOSPITAL
       ══════════════════════════════════════════ */}
       <section className="section-contain bg-sage w-full py-16 md:py-24 lg:py-28">
         <RevealOnScroll className="wrap grid gap-8 md:grid-cols-2 md:items-center md:gap-14 lg:gap-20">
@@ -565,7 +565,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 8  REELS — Instagram posts
+          REELS — Instagram posts
           Mobile: 2-col grid (portrait)
           Tablet: 2-col wider
           Desktop: 3-col
@@ -625,7 +625,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 8B FEATURED PATIENT GUIDES — Editorial SEO Hub
+          FEATURED PATIENT GUIDES — Editorial SEO Hub
       ══════════════════════════════════════════ */}
       <section className="section-contain bg-ivory w-full border-t border-forest/10 py-14 md:py-20">
         <RevealOnScroll className="wrap">
@@ -679,7 +679,7 @@ export default function Home() {
       </section>
 
       {/* ══════════════════════════════════════════
-          § 9  FAQ
+          FAQ
       ══════════════════════════════════════════ */}
       <section className="section-contain bg-sage w-full py-16 md:py-24 lg:py-28">
         <RevealOnScroll className="wrap">

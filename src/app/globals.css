@@ -31,7 +31,7 @@
   }
 }
 
-/* ── Luxury Page-Load Fade-In ────────────────────────────────── */
+/* Luxury Page-Load Fade-In */
 @keyframes luxuryPageFade {
   0% {
     opacity: 0;
@@ -56,10 +56,10 @@
   }
 }
 
-/* ---------- Public website ---------- */
+/* Public website */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; font-weight: 600; font-size: .95rem; transition: background-color .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease, transform .25s ease; text-align: center; letter-spacing: .01em; }
 
-/* ── Luxury CTA button — gold shimmer sweep ──────────────────── */
+/* Luxury CTA button — gold shimmer sweep */
 .btn-gold {
   position: relative;
   overflow: hidden;
@@ -103,7 +103,7 @@
 .h-section { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; line-height: 1.12; font-size: clamp(1.9rem, 4vw, 3rem); }
 .rule-gold { height: 1px; background: linear-gradient(90deg, transparent, var(--color-gold), transparent); }
 
-/* ── Luxury glass card (public site) — GPU & Composite Optimized ── */
+/* Luxury glass card (public site) — GPU & Composite Optimized */
 .glass-card {
   background: rgba(15, 43, 35, 0.88);
   border: 1px solid rgba(185,154,101,.22);
@@ -152,7 +152,7 @@
   .glass-card-light { background: rgba(255,255,255,.97); }
 }
 
-/* ── Luxury label (overline text) ─────────────────────────────── */
+/* Luxury label (overline text) */
 .lux-label {
   display: inline-flex; align-items: center; gap: .5rem;
   font-size: .68rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
@@ -164,13 +164,13 @@
 }
 .lux-label::after { background: linear-gradient(90deg, var(--color-gold), transparent); }
 
-/* ── Gold shimmer line ────────────────────────────────────────── */
+/* Gold shimmer line */
 .gold-line {
   height: 1px;
   background: linear-gradient(90deg, transparent 0%, rgba(185,154,101,.8) 30%, rgba(200,171,120,1) 50%, rgba(185,154,101,.8) 70%, transparent 100%);
 }
 
-/* ── Stat card — GPU Optimized ────────────────────────────────── */
+/* Stat card — GPU Optimized */
 .stat-glass {
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(185,154,101,.2);
@@ -187,36 +187,36 @@
 }
 .stat-glass:hover { background: rgba(255,255,255,.1); border-color: rgba(185,154,101,.4); }
 
-/* ── Off-screen rendering containment (safe cross-WebKit) ────────── */
+/* Off-screen rendering containment (safe cross-WebKit) */
 .section-contain {
   position: relative;
 }
 
-/* ── Fade-up for section entries (uses CSS animation) ─────────── */
+/* Fade-up for section entries (uses CSS animation) */
 @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
 .fade-up { animation: fadeUp .6s cubic-bezier(.4,0,.2,1) both; }
 @media (prefers-reduced-motion:reduce) { .fade-up { animation:none; } }
 
-/* ── Gold gradient text ───────────────────────────────────────── */
+/* Gold gradient text */
 .gold-text {
   background: linear-gradient(135deg, #e8c88a 0%, #b99a65 45%, #d4aa72 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-/* ── Scrollbar hide for horizontal scroll ─────────────────────── */
+/* Scrollbar hide for horizontal scroll */
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
 
-/* ── Hero section gradient fallback ──────────────────────────── */
+/* Hero section gradient fallback */
 .hero-section {
   background: linear-gradient(135deg, #0f2b23 0%, #173d32 50%, #1a4a3c 100%);
 }
 
-/* ── Drawer slide transition  ────────────────────────────────── */
+/* Drawer slide transition */
 .duration-400 { transition-duration: 400ms; }
 
-/* ── Luxury number counter — gold pulse on stat cards ─────────── */
+/* Luxury number counter — gold pulse on stat cards */
 .stat-glass {
   cursor: default;
   position: relative;
@@ -233,7 +233,7 @@
 }
 .stat-glass:hover::before { opacity: 1; }
 
-/* ── Smooth gold underline on links ──────────────────────────── */
+/* Smooth gold underline on links */
 .link-gold {
   position: relative;
   text-decoration: none;
@@ -248,7 +248,7 @@
 }
 .link-gold:hover::after { width: 100%; }
 
-/* ── Luxury hover card lift ───────────────────────────────────── */
+/* Luxury hover card lift */
 .card-lift {
   transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .3s ease;
   transform: translateZ(0);
@@ -258,7 +258,7 @@
   box-shadow: 0 20px 50px rgba(0,0,0,.18);
 }
 
-/* ── Mobile sticky CTA — gold shimmer on Book button ────────── */
+/* Mobile sticky CTA — gold shimmer on Book button */
 .sticky-book {
   position: relative;
   overflow: hidden;
@@ -299,7 +299,7 @@
 /* 3D tilt (hero portrait). Disabled by reduced motion and touch. */
 .tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }
 
-/* ---------- Staff portal: glassmorphism lives here only ---------- */
+/* Staff portal: glassmorphism lives here only */
 .portal { background: var(--color-p-bg); color: var(--color-p-text); min-height: 100vh; min-height: 100dvh; position: relative; font-family: var(--font-sans); }
 .portal::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -336,7 +336,7 @@
 @keyframes shimmer { to { background-position: -200% 0; } }
 .pad-scroll { -webkit-overflow-scrolling: touch; }
 
-/* ── Calm verified certificate strip (hover/focus pausable, Safari-safe GPU) ── */
+/* Calm verified certificate strip (hover/focus pausable, Safari-safe GPU) */
 @keyframes cert-marquee {
   0% { transform: translate3d(0, 0, 0); }
   100% { transform: translate3d(-50%, 0, 0); }

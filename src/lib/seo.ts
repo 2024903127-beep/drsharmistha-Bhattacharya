@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { site } from "./site";
 import { CERTIFICATES } from "./certificates";
 
-// ─── Core meta builder ────────────────────────────────────────────────────────
+// Core meta builder
 export function buildMeta(o: {
   title: string;
   description: string;
@@ -65,7 +65,7 @@ export function buildMeta(o: {
   };
 }
 
-// ─── Shared address ───────────────────────────────────────────────────────────
+// Shared address
 const addr = {
   "@type": "PostalAddress",
   streetAddress: `${site.hospital.name} — ${site.hospital.street}`,
@@ -75,7 +75,7 @@ const addr = {
   addressCountry: "IN",
 };
 
-// ─── Physician / MedicalBusiness Knowledge Graph Node ─────────────────────────
+// Physician / MedicalBusiness Knowledge Graph Node
 // aggregateRating deliberately omitted — Google ignores self-reported ratings.
 export const physicianLd = {
   "@context": "https://schema.org",
@@ -245,7 +245,7 @@ export const physicianLd = {
   },
 };
 
-// ─── WebSite schema (search box, homepage) ───────────────────────────────────
+// WebSite schema (search box, homepage)
 export const websiteLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -263,7 +263,7 @@ export const websiteLd = {
   publisher: { "@id": `${site.url}/#physician` },
 };
 
-// ─── Local Business (adds map pin + clinic context in SERPs) ─────────────────
+// Local Business (adds map pin + clinic context in SERPs)
 export const localBusinessLd = {
   "@context": "https://schema.org",
   "@type": "MedicalClinic",
@@ -297,7 +297,7 @@ export const localBusinessLd = {
   sameAs: [site.instagram, site.connect.linkedinHref],
 };
 
-// ─── Breadcrumbs ──────────────────────────────────────────────────────────────
+// Breadcrumbs
 export const breadcrumbLd = (items: { name: string; path: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
@@ -309,7 +309,7 @@ export const breadcrumbLd = (items: { name: string; path: string }[]) => ({
   })),
 });
 
-// ─── FAQ (AEO — answers in SERPs, Google AI Overviews & LLMs) ───────────────
+// FAQ (AEO — answers in SERPs, Google AI Overviews & LLMs)
 export const faqLd = (items: { q: string; a: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -320,7 +320,7 @@ export const faqLd = (items: { q: string; a: string }[]) => ({
   })),
 });
 
-// ─── HowTo (AEO — step-by-step in AI answers) ────────────────────────────────
+// HowTo (AEO — step-by-step in AI answers)
 export const howToLd = (name: string, description: string, steps: { name: string; text: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "HowTo",
@@ -329,7 +329,7 @@ export const howToLd = (name: string, description: string, steps: { name: string
   step: steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text })),
 });
 
-// ─── Medical Procedure page ───────────────────────────────────────────────────
+// Medical Procedure page
 export const procedureLd = (name: string, description: string, path: string, extra?: object) => ({
   "@context": "https://schema.org",
   "@type": "MedicalWebPage",
@@ -359,7 +359,7 @@ export const procedureLd = (name: string, description: string, path: string, ext
   mainContentOfPage: { "@type": "WebPageElement", cssSelector: "main" },
 });
 
-// ─── Services Catalog ItemList (for /services hub) ───────────────────────────
+// Services Catalog ItemList (for /services hub)
 export const servicesCatalogLd = (items: { name: string; short: string; slug: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "ItemList",
@@ -378,7 +378,7 @@ export const servicesCatalogLd = (items: { name: string; short: string; slug: st
   })),
 });
 
-// ─── Article / Blog ───────────────────────────────────────────────────────────
+// Article / Blog
 export const articleLd = (o: { title: string; description: string; slug: string; keywords?: string[]; publishedTime?: string }) => ({
   "@context": "https://schema.org",
   "@type": "MedicalWebPage",
@@ -403,7 +403,7 @@ export const articleLd = (o: { title: string; description: string; slug: string;
   mainEntityOfPage: `${site.url}/blog/${o.slug}`,
 });
 
-// ─── Event (for booked online consultations — schema for future) ──────────────
+// Event (for booked online consultations — schema for future)
 export const consultEventLd = (o: { patientName: string; date: string; meetLink: string }) => ({
   "@context": "https://schema.org",
   "@type": "MedicalAppointment",
@@ -415,7 +415,7 @@ export const consultEventLd = (o: { patientName: string; date: string; meetLink:
   about: { "@type": "MedicalProcedure", name: "Plastic Surgery Consultation" },
 });
 
-// ─── Service (for /services page, AEO) ───────────────────────────────────────
+// Service (for /services page, AEO)
 export const serviceLd = (name: string, description: string, path: string, price?: string) => ({
   "@context": "https://schema.org",
   "@type": "Service",
@@ -428,7 +428,7 @@ export const serviceLd = (name: string, description: string, path: string, price
   ...(price ? { offers: { "@type": "Offer", price, priceCurrency: "INR", availability: "https://schema.org/InStock" } } : {}),
 });
 
-// ─── Verified Credentials Gallery (Google Image + E-E-A-T trust graph) ────────
+// Verified Credentials Gallery (Google Image + E-E-A-T trust graph)
 export const credentialsGalleryLd = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",

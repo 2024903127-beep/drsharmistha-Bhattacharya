@@ -39,7 +39,7 @@ export const site = {
     { days: "Monday to Saturday", time: "10:00 AM to 7:00 PM, by prior appointment" },
     { days: "Sunday", time: "Closed (emergency and inpatient on-call only)" },
   ],
-  // Online consultation fee in INR. Set CONSULTATION_FEE_INR in .env (placeholder default).
+  // Online consultation fee in INR (configured via CONSULTATION_FEE_INR).
   consultFeeInr: Number(process.env.CONSULTATION_FEE_INR ?? 1500),
   claims: { rating: "5.0", reviews: "120+", years: "10+" },
   disclaimer:

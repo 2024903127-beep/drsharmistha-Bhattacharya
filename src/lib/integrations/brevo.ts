@@ -7,7 +7,7 @@ export const brevoConfigured = () =>
 export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-// ── Premium HTML Email Layout ────────────────────────────────────────────────
+// Premium HTML Email Layout
 export function emailLayout(
   heading: string,
   body: string,
@@ -77,7 +77,7 @@ export function emailLayout(
 </html>`;
 }
 
-// ── Core send function ───────────────────────────────────────────────────────
+// Core send function
 export async function sendEmail(o: {
   to: string;
   toName?: string;
@@ -111,7 +111,7 @@ export async function sendEmail(o: {
     : { ok: false, error: j.message ?? `HTTP ${r.status}` };
 }
 
-// ── High-level EmailService (matches speech-therapy pattern) ─────────────────
+// High-level EmailService (matches speech-therapy pattern)
 export const EmailService = {
 
   /** Booking confirmed: sent right after payment succeeds. */
