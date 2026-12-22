@@ -39,10 +39,13 @@ const SnapshotSchema = z.object({
     followUp: z.string().max(300).optional(),
     dateOfSurgery: z.string().max(40).optional(),
     dateOfDischarge: z.string().max(40).optional(),
-    procedurePerformed: z.string().max(300).optional(),
+    diagnosis: z.string().max(2500).optional(),
+    procedurePerformed: z.string().max(2500).optional(),
+    operativeFindings: z.string().max(4000).optional(),
     dischargeAdvice: z.string().max(4000).optional(),
     careAdvice: z.string().max(4000).optional(),
     medicationAdvice: z.string().max(4000).optional(),
+    redFlag: z.string().max(2500).optional(),
   }),
 });
 

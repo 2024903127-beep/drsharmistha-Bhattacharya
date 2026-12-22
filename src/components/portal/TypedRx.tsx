@@ -68,10 +68,13 @@ export type SavedRxData = {
   followUp?: string;
   dateOfSurgery?: string;
   dateOfDischarge?: string;
+  diagnosis?: string;
   procedurePerformed?: string;
+  operativeFindings?: string;
   dischargeAdvice?: string;
   careAdvice?: string;
   medicationAdvice?: string;
+  redFlag?: string;
   savedAt?: string;
 };
 
@@ -99,6 +102,16 @@ const QUICK_FOLLOWUPS = [
   "Review with investigation reports after 1 week",
   "Follow-up at 1 month",
 ];
+
+const QUICK_RED_FLAGS = [
+  "Severe or worsening pain lasting more than 3 days — call hospital immediately",
+  "Active bleeding or soakage through dressing",
+  "High fever (> 101°F / 38.3°C), spreading redness, or foul-smelling discharge",
+  "Sudden one-sided swelling, shortness of breath, or calf pain",
+];
+
+const EMERGENCY_DISCLAIMER =
+  "If you experience worsening or uncontrolled pain, sudden or one-sided swelling, heavy or soaking fresh bleeding, high fever (above 101°F / 38.3°C), foul-smelling discharge, shortness of breath, chest pain, calf pain/swelling, or sudden skin colour change at the surgical site, do NOT wait for your scheduled follow-up. Call the clinic / hospital desk immediately at +91 96672 07009 or visit the nearest hospital emergency department (or dial 108 / 112).";
 
 const EMPTY_ROW: RxMedicineRow = { drug: "", dose: "", freq: "", days: "", timing: "" };
 
@@ -217,10 +230,13 @@ export function TypedRx({
   const [dateOfDischarge, setDateOfDischarge] = useState(
     () => disSeed?.dateOfDischarge || new Date().toISOString().slice(0, 10),
   );
+  const [diagnosis, setDiagnosis] = useState(disSeed?.diagnosis ?? "");
   const [procedurePerformed, setProcedurePerformed] = useState(disSeed?.procedurePerformed ?? "");
+  const [operativeFindings, setOperativeFindings] = useState(disSeed?.operativeFindings ?? "");
   const [dischargeAdvice, setDischargeAdvice] = useState(disSeed?.dischargeAdvice ?? "");
   const [careAdvice, setCareAdvice] = useState(disSeed?.careAdvice ?? "");
   const [medicationAdvice, setMedicationAdvice] = useState(disSeed?.medicationAdvice ?? "");
+  const [redFlag, setRedFlag] = useState(disSeed?.redFlag ?? seed?.redFlag ?? "");
 
   // Interactive UI controls
   const [medSearch, setMedSearch] = useState("");
@@ -402,10 +418,13 @@ export function TypedRx({
     setFollowUp(previousRx.followUp || "");
     if (previousRx.dateOfSurgery) setDateOfSurgery(previousRx.dateOfSurgery);
     if (previousRx.dateOfDischarge) setDateOfDischarge(previousRx.dateOfDischarge);
+    if (previousRx.diagnosis) setDiagnosis(previousRx.diagnosis);
     if (previousRx.procedurePerformed) setProcedurePerformed(previousRx.procedurePerformed);
+    if (previousRx.operativeFindings) setOperativeFindings(previousRx.operativeFindings);
     if (previousRx.dischargeAdvice) setDischargeAdvice(previousRx.dischargeAdvice);
     if (previousRx.careAdvice) setCareAdvice(previousRx.careAdvice);
     if (previousRx.medicationAdvice) setMedicationAdvice(previousRx.medicationAdvice);
+    if (previousRx.redFlag) setRedFlag(previousRx.redFlag);
     setMsg("Loaded previous visit details.");
   }
 
@@ -703,10 +722,13 @@ export function TypedRx({
     };
 
     drawHeader(false);
-    writeAllergyBanner();
+    if (!isDischarge) writeAllergyBanner();
 
     if (isDischarge) {
-      // OT Discharge Summary structured sections
+      // OT Discharge Summary structured clinical sections
+      if (diagnosis.trim()) writeParagraphBlock("Diagnosis", diagnosis);
+      if (procedurePerformed.trim()) writeParagraphBlock("Procedure Done", procedurePerformed);
+      if (operativeFindings.trim()) writeParagraphBlock("Operative Findings", operativeFindings);
       if (dischargeAdvice.trim()) writeParagraphBlock("Advice on Discharge", dischargeAdvice);
       if (careAdvice.trim()) writeParagraphBlock("Advice on Care", careAdvice);
       if (medicationAdvice.trim()) writeParagraphBlock("Advice on Medication", medicationAdvice);
@@ -737,7 +759,67 @@ export function TypedRx({
       doc.setFontSize(9);
       doc.setTextColor(23, 61, 50);
       doc.text(pdfSafe(`Follow-up: ${followUp.trim()}`), MARGIN + 3, y + 4.2);
-      y += 14;
+      y += 13;
+    }
+
+    // Doctor-authored Red Flag alert box
+    if (redFlag.trim()) {
+      const rfRaw = pdfSafe(redFlag.replace(/\r\n/g, "\n")).split("\n");
+      const rfLines: string[] = [];
+      for (const p of rfRaw) {
+        if (!p.trim()) {
+          rfLines.push("");
+        } else {
+          rfLines.push(...doc.splitTextToSize(p, CONTENT_W - 8));
+        }
+      }
+      const rfH = rfLines.length * 4.4 + 10.5;
+      ensureSpace(rfH + 4);
+      doc.setFillColor(254, 242, 242);
+      doc.setDrawColor(185, 28, 28);
+      doc.setLineWidth(0.45);
+      doc.roundedRect(MARGIN, y - 1.5, CONTENT_W, rfH, 1.5, 1.5, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.8);
+      doc.setTextColor(153, 27, 27);
+      doc.text("RED FLAG - WHEN TO CALL / SEEK URGENT REVIEW", MARGIN + 3.5, y + 3.6);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.6);
+      doc.setTextColor(127, 29, 29);
+      let ry = y + 8.4;
+      for (const line of rfLines) {
+        if (!line) {
+          ry += 2.2;
+          continue;
+        }
+        doc.text(line, MARGIN + 3.5, ry);
+        ry += 4.4;
+      }
+      y += rfH + 3.5;
+    }
+
+    // System-generated emergency disclaimer (always on OT Discharge Summary, and whenever Red Flag is set)
+    if (isDischarge || redFlag.trim()) {
+      const discLines = doc.splitTextToSize(pdfSafe(EMERGENCY_DISCLAIMER), CONTENT_W - 8);
+      const discH = discLines.length * 3.9 + 9;
+      ensureSpace(discH + 4);
+      doc.setFillColor(255, 247, 237);
+      doc.setDrawColor(194, 65, 12);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(MARGIN, y - 1.5, CONTENT_W, discH, 1.5, 1.5, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.8);
+      doc.setTextColor(154, 52, 18);
+      doc.text("IMPORTANT SAFETY DISCLAIMER & EMERGENCY ADVICE", MARGIN + 3.5, y + 3.2);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.7);
+      doc.setTextColor(124, 45, 18);
+      let dy = y + 7.4;
+      for (const line of discLines) {
+        doc.text(line, MARGIN + 3.5, dy);
+        dy += 3.9;
+      }
+      y += discH + 3;
     }
 
     // Signature sign-off
@@ -819,10 +901,13 @@ export function TypedRx({
         followUp: followUp.trim() || undefined,
         dateOfSurgery: dateOfSurgery || undefined,
         dateOfDischarge: dateOfDischarge || undefined,
+        diagnosis: diagnosis.trim() || undefined,
         procedurePerformed: procedurePerformed.trim() || undefined,
+        operativeFindings: operativeFindings.trim() || undefined,
         dischargeAdvice: dischargeAdvice.trim() || undefined,
         careAdvice: careAdvice.trim() || undefined,
         medicationAdvice: medicationAdvice.trim() || undefined,
+        redFlag: redFlag.trim() || undefined,
       };
       fetch("/api/staff/consultations/rx-history", {
         method: "POST",
@@ -965,8 +1050,8 @@ export function TypedRx({
               </span>
             </div>
 
-            {/* Key OT Dates & Procedure */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Key OT Dates */}
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="p-label flex items-center gap-1.5" htmlFor="ot-dos">
                   <Calendar size={13} className="text-p-primary" /> Date of Surgery
@@ -991,31 +1076,51 @@ export function TypedRx({
                   onChange={(e) => setDateOfDischarge(e.target.value)}
                 />
               </div>
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label className="p-label" htmlFor="ot-proc">Procedure Performed</label>
-                <input
+            </div>
+
+            {/* Diagnosis -> Procedure Done -> Operative Findings */}
+            <div className="space-y-4">
+              <div>
+                <label className="p-label" htmlFor="ot-diagnosis">
+                  Diagnosis
+                </label>
+                <AutoTextarea
+                  id="ot-diagnosis"
+                  minRows={2}
+                  className="text-sm"
+                  placeholder="e.g. Deviated nasal septum with dorsal hump deformity..."
+                  value={diagnosis}
+                  onChange={(e) => setDiagnosis(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="p-label" htmlFor="ot-proc">
+                  Procedure Done
+                </label>
+                <AutoTextarea
                   id="ot-proc"
-                  className="p-input text-sm"
-                  placeholder={procedurePlan.trim() || service}
+                  minRows={2}
+                  className="text-sm"
+                  placeholder={procedurePlan.trim() || "e.g. Open structural septorhinoplasty under GA..."}
                   value={procedurePerformed}
                   onChange={(e) => setProcedurePerformed(e.target.value)}
                 />
               </div>
-            </div>
 
-            {/* Allergy Alert Box (shared across OPD & OT) */}
-            <div>
-              <label className="p-label flex items-center gap-1.5 text-rose-800" htmlFor="ot-allergy">
-                <AlertTriangle size={13} className="text-rose-600" /> Known Allergies (printed as alert on summary)
-              </label>
-              <AutoTextarea
-                id="ot-allergy"
-                minRows={1}
-                className={`text-sm ${allergy.trim() ? "!border-rose-400 !bg-rose-50/70" : ""}`}
-                placeholder="e.g. NKDA / Penicillin allergy / Latex sensitivity..."
-                value={allergy}
-                onChange={(e) => setAllergy(e.target.value)}
-              />
+              <div>
+                <label className="p-label" htmlFor="ot-findings">
+                  Operative Findings
+                </label>
+                <AutoTextarea
+                  id="ot-findings"
+                  minRows={2}
+                  className="text-sm"
+                  placeholder="Key intraoperative findings, grafts placed, haemostasis, closure details..."
+                  value={operativeFindings}
+                  onChange={(e) => setOperativeFindings(e.target.value)}
+                />
+              </div>
             </div>
 
             {/* Advice on Discharge */}
@@ -1681,6 +1786,48 @@ export function TypedRx({
           </div>
         </div>
 
+        {/* ── Red Flag Alert & System-Generated Safety Disclaimer (below Follow-up) ── */}
+        <div className="rounded-2xl border-2 border-rose-300 bg-rose-50/75 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="rx-red-flag"
+              className="flex items-center gap-1.5 text-sm font-bold text-rose-800"
+            >
+              <AlertTriangle size={16} className="text-rose-600 shrink-0" />
+              Red Flag
+            </label>
+            <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+              Urgent Warning Signs
+            </span>
+          </div>
+          <AutoTextarea
+            id="rx-red-flag"
+            minRows={2}
+            className="text-sm !border-rose-300 !bg-white focus:!border-rose-600"
+            placeholder="e.g. If pain lasts more than 3 days, sudden swelling, soaking bleeding, or fever occurs — call hospital immediately..."
+            value={redFlag}
+            onChange={(e) => setRedFlag(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_RED_FLAGS.map((rf) => (
+              <button
+                key={rf}
+                type="button"
+                onClick={() => setRedFlag((prev) => (prev.trim() ? `${prev.trim()}\n${rf}` : rf))}
+                className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[10px] sm:text-[11px] font-medium text-rose-900 hover:bg-rose-100 transition-colors"
+              >
+                + {rf}
+              </button>
+            ))}
+          </div>
+          <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
+            <p className="font-bold uppercase tracking-wide text-amber-900 mb-0.5">
+              Auto-added Safety Disclaimer on PDF
+            </p>
+            <p>{EMERGENCY_DISCLAIMER}</p>
+          </div>
+        </div>
+
         {/* ── Action Buttons ── */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 border-t border-p-border pt-4">
           <button type="button" onClick={() => setPreviewOpen(true)} className="p-btn p-btn-ghost text-xs sm:text-sm">
@@ -1750,7 +1897,7 @@ export function TypedRx({
               )}
             </div>
 
-            {allergy.trim() && (
+            {mode !== "discharge" && allergy.trim() && (
               <div className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 whitespace-pre-wrap">
                 <strong>ALLERGIES:</strong> {allergy}
               </div>
@@ -1758,6 +1905,24 @@ export function TypedRx({
 
             {mode === "discharge" ? (
               <>
+                {diagnosis.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Diagnosis</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{diagnosis}</pre>
+                  </div>
+                )}
+                {procedurePerformed.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Procedure Done</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{procedurePerformed}</pre>
+                  </div>
+                )}
+                {operativeFindings.trim() && (
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Operative Findings</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{operativeFindings}</pre>
+                  </div>
+                )}
                 {dischargeAdvice.trim() && (
                   <div>
                     <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Discharge</p>
@@ -1885,6 +2050,20 @@ export function TypedRx({
             {followUp.trim() && (
               <div className="rounded-lg bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-900">
                 Follow-up: {followUp}
+              </div>
+            )}
+
+            {redFlag.trim() && (
+              <div className="rounded-lg border border-rose-400 bg-rose-50 p-3 text-xs text-rose-900 space-y-1">
+                <p className="font-bold uppercase tracking-wide text-rose-800">Red Flag — Urgent Warning Signs</p>
+                <pre className="whitespace-pre-wrap font-sans leading-relaxed">{redFlag}</pre>
+              </div>
+            )}
+
+            {(mode === "discharge" || redFlag.trim()) && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-950 space-y-0.5 leading-relaxed">
+                <p className="font-bold uppercase tracking-wide text-amber-900">Important Safety Disclaimer &amp; Emergency Advice</p>
+                <p>{EMERGENCY_DISCLAIMER}</p>
               </div>
             )}
 

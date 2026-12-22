@@ -40,10 +40,13 @@ export type RxSnapshot = {
   followUp?: string;
   dateOfSurgery?: string;
   dateOfDischarge?: string;
+  diagnosis?: string;
   procedurePerformed?: string;
+  operativeFindings?: string;
   dischargeAdvice?: string;
   careAdvice?: string;
   medicationAdvice?: string;
+  redFlag?: string;
   savedAt?: string;
   service?: string;
 };
