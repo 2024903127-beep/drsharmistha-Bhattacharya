@@ -78,6 +78,8 @@ export type SavedRxData = {
   savedAt?: string;
 };
 
+import type { PadSyncState, SaveDocOptions, TabSyncHandle } from "./A4Pad";
+
 type Props = {
   mode?: RxDocMode;
   onModeChange?: (mode: RxDocMode) => void;
@@ -90,7 +92,9 @@ type Props = {
   previousRx?: SavedRxData | null;
   initialRx?: SavedRxData | null;
   initialDischarge?: SavedRxData | null;
-  onSave: (file: File, kind: string) => Promise<void>;
+  onSave: (file: File, kind: string, opts?: SaveDocOptions) => Promise<void>;
+  onSyncState?: (state: PadSyncState, source: "typed", err?: string) => void;
+  registerSync?: (source: "typed", handle: TabSyncHandle | null) => void;
 };
 
 const QUICK_FREQS = ["OD", "BD", "TDS", "QID", "HS", "SOS"];
@@ -175,6 +179,8 @@ export function TypedRx({
   initialRx,
   initialDischarge,
   onSave,
+  onSyncState,
+  registerSync,
 }: Props) {
   const seed = initialRx ?? initialDischarge ?? null;
   const [catalog, setCatalog] = useState<ClinicalCatalog>(initialCatalog);
@@ -252,6 +258,24 @@ export function TypedRx({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+
+  // Smart auto-save tracking (independent signatures for OPD Rx and OT Discharge)
+  const hydratedRef = useRef(false);
+  const prevRxCoreRef = useRef("");
+  const prevDisCoreRef = useRef("");
+  const prevSharedRef = useRef("");
+  const dirtyModesRef = useRef<Set<RxDocMode>>(new Set());
+  const revRef = useRef(0);
+  const savedRevRef = useRef(0);
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
+  const saveModeRef = useRef<(targetMode: RxDocMode, auto: boolean) => Promise<boolean>>(async () => true);
+  const flushAllRef = useRef<(auto?: boolean) => Promise<boolean>>(async () => true);
+  const onSyncStateRef = useRef(onSyncState);
+  onSyncStateRef.current = onSyncState;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
 
   const filledHistoryCount = [hpi, pastHistory, familyHistory, allergy, ongoingMedication, examination, procedurePlan].filter(
     (s) => s.trim().length > 0,
@@ -501,7 +525,7 @@ export function TypedRx({
       .replace(/[^\x20-\x7E\n\r]/g, " ");
 
   // Build clean multi-page A4 hospital PDF (supports both OPD Prescription and OT Discharge Summary)
-  async function buildPdf() {
+  async function buildPdf(targetMode: RxDocMode = mode) {
     const { jsPDF } = await import("jspdf");
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const PAGE_W = 210;
@@ -510,7 +534,7 @@ export function TypedRx({
     const MAX_Y = 274;
     let y = 16;
 
-    const isDischarge = mode === "discharge";
+    const isDischarge = targetMode === "discharge";
 
     const drawHeader = (cont = false) => {
       doc.setFillColor(23, 61, 50); // Forest green accent bar
@@ -861,78 +885,318 @@ export function TypedRx({
   }
 
   const slug = patient.toLowerCase().replace(/\s+/g, "-");
-  const fileName = mode === "discharge" ? `discharge-summary-${slug}.pdf` : `prescription-typed-${slug}.pdf`;
+  const getFileName = (targetMode: RxDocMode) =>
+    targetMode === "discharge" ? `discharge-summary-${slug}.pdf` : `prescription-typed-${slug}.pdf`;
+
+  const buildSnapshot = (targetMode: RxDocMode): SavedRxData => ({
+    mode: targetMode,
+    notes: notes.trim() || undefined,
+    hpi: hpi.trim() || undefined,
+    pastHistory: pastHistory.trim() || undefined,
+    familyHistory: familyHistory.trim() || undefined,
+    allergy: allergy.trim() || undefined,
+    ongoingMedication: ongoingMedication.trim() || undefined,
+    examination: examination.trim() || undefined,
+    procedurePlan: procedurePlan.trim() || undefined,
+    medicines: rows
+      .filter((r) => r.drug.trim())
+      .map((r) => ({
+        name: r.drug.trim(),
+        dose: r.dose.trim(),
+        freq: r.freq.trim(),
+        days: r.days.trim(),
+        ...(r.timing.trim() ? { timing: r.timing.trim() } : {}),
+      })),
+    investigations: investigations.map((i) => ({
+      name: i.name,
+      ...(i.bodyPart?.trim() ? { bodyPart: i.bodyPart.trim() } : {}),
+    })),
+    beforeSurgery: beforeSurgery.trim() || undefined,
+    dayOfSurgery: dayOfSurgery.trim() || undefined,
+    afterDischarge: afterDischarge.trim() || undefined,
+    advice: advice.trim() || undefined,
+    followUp: followUp.trim() || undefined,
+    dateOfSurgery: dateOfSurgery || undefined,
+    dateOfDischarge: dateOfDischarge || undefined,
+    diagnosis: diagnosis.trim() || undefined,
+    procedurePerformed: procedurePerformed.trim() || undefined,
+    operativeFindings: operativeFindings.trim() || undefined,
+    dischargeAdvice: dischargeAdvice.trim() || undefined,
+    careAdvice: careAdvice.trim() || undefined,
+    medicationAdvice: medicationAdvice.trim() || undefined,
+    redFlag: redFlag.trim() || undefined,
+  });
+
+  const hasContentForMode = (targetMode: RxDocMode): boolean => {
+    const sharedHas =
+      rows.some((r) => r.drug.trim()) ||
+      investigations.length > 0 ||
+      Boolean(followUp.trim()) ||
+      Boolean(redFlag.trim());
+    if (targetMode === "discharge") {
+      return (
+        sharedHas ||
+        Boolean(
+          dateOfSurgery ||
+            diagnosis.trim() ||
+            procedurePerformed.trim() ||
+            operativeFindings.trim() ||
+            dischargeAdvice.trim() ||
+            careAdvice.trim() ||
+            medicationAdvice.trim(),
+        )
+      );
+    }
+    return (
+      sharedHas ||
+      Boolean(
+        notes.trim() ||
+          hpi.trim() ||
+          pastHistory.trim() ||
+          familyHistory.trim() ||
+          allergy.trim() ||
+          ongoingMedication.trim() ||
+          examination.trim() ||
+          procedurePlan.trim() ||
+          beforeSurgery.trim() ||
+          dayOfSurgery.trim() ||
+          afterDischarge.trim() ||
+          advice.trim(),
+      )
+    );
+  };
+
+  async function saveDraftJson(modesToSave: RxDocMode[], keepalive = false) {
+    if (modesToSave.length === 0) return;
+    const payload: Record<string, unknown> = {};
+    for (const m of modesToSave) {
+      if (m === "discharge") payload.dischargeSnapshot = { ...buildSnapshot("discharge"), service };
+      else payload.rxSnapshot = { ...buildSnapshot("rx"), service };
+    }
+    await fetch(`/api/staff/consultations/${appointmentId}/draft`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive,
+    }).catch(() => {});
+  }
+
+  async function saveModeInternal(targetMode: RxDocMode, auto: boolean): Promise<boolean> {
+    if (auto && !hasContentForMode(targetMode)) return true;
+
+    const pdfDoc = await buildPdf(targetMode);
+    const file = new File([pdfDoc.output("blob")], getFileName(targetMode), { type: "application/pdf" });
+    await onSaveRef.current(
+      file,
+      targetMode === "discharge" ? "OT discharge summary" : "Typed prescription",
+      {
+        auto,
+        slot: targetMode === "discharge" ? "discharge" : "typed",
+      },
+    );
+
+    const snapshot = { ...buildSnapshot(targetMode), service };
+    await fetch(`/api/staff/consultations/${appointmentId}/draft`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        targetMode === "discharge"
+          ? { dischargeSnapshot: snapshot }
+          : { rxSnapshot: snapshot },
+      ),
+    }).catch(() => {});
+
+    fetch("/api/staff/consultations/rx-history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patientId, appointmentId, snapshot }),
+    }).catch(() => {});
+
+    return true;
+  }
+
+  async function flushDirtyModes(auto = true): Promise<boolean> {
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
+    }
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+
+    if (inFlightRef.current) {
+      await inFlightRef.current;
+      if (dirtyModesRef.current.size > 0) return flushDirtyModes(auto);
+      return true;
+    }
+
+    const targets = Array.from(dirtyModesRef.current);
+    if (targets.length === 0) return true;
+
+    const targetRev = revRef.current;
+    const task = (async (): Promise<boolean> => {
+      onSyncStateRef.current?.("saving", "typed");
+      try {
+        for (const m of targets) {
+          await saveModeInternal(m, auto);
+          // Clear this mode from dirty queue only if no newer edit changed rev mid-save
+          if (revRef.current === targetRev) {
+            dirtyModesRef.current.delete(m);
+          }
+        }
+        if (revRef.current !== targetRev || dirtyModesRef.current.size > 0) {
+          onSyncStateRef.current?.("dirty", "typed");
+        } else {
+          savedRevRef.current = targetRev;
+          onSyncStateRef.current?.("saved", "typed");
+        }
+        return true;
+      } catch (e) {
+        onSyncStateRef.current?.("error", "typed", (e as Error).message || "Could not auto-save prescription.");
+        return false;
+      } finally {
+        inFlightRef.current = null;
+      }
+    })();
+
+    inFlightRef.current = task;
+    return task;
+  }
+
+  saveModeRef.current = saveModeInternal;
+  flushAllRef.current = flushDirtyModes;
+
+  // Track signatures independently so opening a visit never fires spurious saves,
+  // and edits to OPD Rx and/or OT Discharge auto-save cleanly after brief idle pauses.
+  const rxCoreSig = JSON.stringify({
+    notes,
+    hpi,
+    pastHistory,
+    familyHistory,
+    allergy,
+    ongoingMedication,
+    examination,
+    procedurePlan,
+    beforeSurgery,
+    dayOfSurgery,
+    afterDischarge,
+    advice,
+  });
+  const disCoreSig = JSON.stringify({
+    dateOfSurgery,
+    dateOfDischarge,
+    diagnosis,
+    procedurePerformed,
+    operativeFindings,
+    dischargeAdvice,
+    careAdvice,
+    medicationAdvice,
+  });
+  const sharedSig = JSON.stringify({ rows, investigations, followUp, redFlag });
+
+  useEffect(() => {
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      prevRxCoreRef.current = rxCoreSig;
+      prevDisCoreRef.current = disCoreSig;
+      prevSharedRef.current = sharedSig;
+      return;
+    }
+
+    const rxCoreChanged = rxCoreSig !== prevRxCoreRef.current;
+    const disCoreChanged = disCoreSig !== prevDisCoreRef.current;
+    const sharedChanged = sharedSig !== prevSharedRef.current;
+
+    prevRxCoreRef.current = rxCoreSig;
+    prevDisCoreRef.current = disCoreSig;
+    prevSharedRef.current = sharedSig;
+
+    if (!rxCoreChanged && !disCoreChanged && !sharedChanged) return;
+
+    if (rxCoreChanged) dirtyModesRef.current.add("rx");
+    if (disCoreChanged) dirtyModesRef.current.add("discharge");
+    if (sharedChanged) dirtyModesRef.current.add(mode);
+
+    // Filter out empty modes so clearing everything doesn't upload a blank PDF
+    const actionable = Array.from(dirtyModesRef.current).filter((m) => hasContentForMode(m));
+    if (actionable.length === 0) {
+      dirtyModesRef.current.clear();
+      return;
+    }
+
+    revRef.current += 1;
+    onSyncStateRef.current?.("dirty", "typed");
+
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(() => {
+      draftTimerRef.current = null;
+      void saveDraftJson(actionable);
+    }, 1500);
+
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      void flushAllRef.current(true);
+    }, 3500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rxCoreSig, disCoreSig, sharedSig, mode]);
+
+  // Flush lightweight draft on tab hide / iPad lock and clear timers on unmount
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden" && dirtyModesRef.current.size > 0) {
+        void saveDraftJson(Array.from(dirtyModesRef.current), true);
+      }
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+      if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appointmentId]);
+
+  // Register flush handle with Workspace so tapping Send to Patient ALWAYS flushes latest typed edits first
+  useEffect(() => {
+    if (!registerSync) return;
+    registerSync("typed", {
+      isDirty: () =>
+        Array.from(dirtyModesRef.current).some((m) => hasContentForMode(m)) || Boolean(inFlightRef.current),
+      flush: async () => flushAllRef.current(true),
+    });
+    return () => registerSync("typed", null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registerSync]);
 
   async function saveToVisit() {
     setBusy(true);
     setMsg("");
+    onSyncStateRef.current?.("saving", "typed");
     try {
-      const pdfDoc = await buildPdf();
-      const file = new File([pdfDoc.output("blob")], fileName, { type: "application/pdf" });
-      await onSave(file, mode === "discharge" ? "OT discharge summary" : "Typed prescription");
+      if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+      if (inFlightRef.current) await inFlightRef.current;
 
-      const snapshot: SavedRxData = {
-        mode,
-        notes: notes.trim() || undefined,
-        hpi: hpi.trim() || undefined,
-        pastHistory: pastHistory.trim() || undefined,
-        familyHistory: familyHistory.trim() || undefined,
-        allergy: allergy.trim() || undefined,
-        ongoingMedication: ongoingMedication.trim() || undefined,
-        examination: examination.trim() || undefined,
-        procedurePlan: procedurePlan.trim() || undefined,
-        medicines: rows
-          .filter((r) => r.drug.trim())
-          .map((r) => ({
-            name: r.drug.trim(),
-            dose: r.dose.trim(),
-            freq: r.freq.trim(),
-            days: r.days.trim(),
-            ...(r.timing.trim() ? { timing: r.timing.trim() } : {}),
-          })),
-        investigations: investigations.map((i) => ({
-          name: i.name,
-          ...(i.bodyPart?.trim() ? { bodyPart: i.bodyPart.trim() } : {}),
-        })),
-        beforeSurgery: beforeSurgery.trim() || undefined,
-        dayOfSurgery: dayOfSurgery.trim() || undefined,
-        afterDischarge: afterDischarge.trim() || undefined,
-        advice: advice.trim() || undefined,
-        followUp: followUp.trim() || undefined,
-        dateOfSurgery: dateOfSurgery || undefined,
-        dateOfDischarge: dateOfDischarge || undefined,
-        diagnosis: diagnosis.trim() || undefined,
-        procedurePerformed: procedurePerformed.trim() || undefined,
-        operativeFindings: operativeFindings.trim() || undefined,
-        dischargeAdvice: dischargeAdvice.trim() || undefined,
-        careAdvice: careAdvice.trim() || undefined,
-        medicationAdvice: medicationAdvice.trim() || undefined,
-        redFlag: redFlag.trim() || undefined,
-      };
-      fetch("/api/staff/consultations/rx-history", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, appointmentId, snapshot: { ...snapshot, service } }),
-      }).catch(() => {});
-
-      // Save editable state specifically for this visit so re-opening restores all typed fields
-      fetch(`/api/staff/consultations/${appointmentId}/draft`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          mode === "discharge"
-            ? { dischargeSnapshot: { ...snapshot, service } }
-            : { rxSnapshot: { ...snapshot, service } },
-        ),
-      }).catch(() => {});
+      await saveModeRef.current(mode, false);
+      dirtyModesRef.current.delete(mode);
+      if (dirtyModesRef.current.size === 0) {
+        savedRevRef.current = revRef.current;
+        onSyncStateRef.current?.("saved", "typed");
+      }
 
       setMsg(
         mode === "discharge"
-          ? "Added OT Discharge Summary to this visit packet."
-          : "Added typed prescription to this visit packet.",
+          ? "Synced OT Discharge Summary to this visit packet."
+          : "Synced typed prescription to this visit packet.",
       );
     } catch (e) {
-      setMsg((e as Error).message);
+      const errText = (e as Error).message || "Could not save.";
+      onSyncStateRef.current?.("error", "typed", errText);
+      setMsg(errText);
     } finally {
       setBusy(false);
     }
@@ -1835,7 +2099,7 @@ export function TypedRx({
           </button>
           <button
             type="button"
-            onClick={async () => (await buildPdf()).save(fileName)}
+            onClick={async () => (await buildPdf(mode)).save(getFileName(mode))}
             className="p-btn p-btn-ghost text-xs sm:text-sm"
           >
             <Download size={15} /> Download PDF

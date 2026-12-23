@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { PDFDocument } from "pdf-lib";
 import { apiSession } from "@/lib/session";
 import { db, dbConfigured } from "@/lib/db";
-import { getDocumentBytes, saveDocument } from "@/lib/documents";
+import { getDocumentBytes, upsertVisitDocument } from "@/lib/documents";
 import { audit } from "@/lib/audit";
 
 type DocMeta = {
@@ -159,9 +159,10 @@ export async function POST(req: Request) {
   const day = new Date().toISOString().slice(0, 10);
   const filename = `visit-combined-${slug}-${day}-${pageCount}${pageCount === 1 ? "page" : "pages"}.pdf`;
 
-  const saved = await saveDocument({
+  const saved = await upsertVisitDocument({
     patientId: appt.patient_id,
     appointmentId,
+    slot: "combined",
     kind: "prescription_typed",
     filename,
     mime: "application/pdf",
@@ -169,12 +170,14 @@ export async function POST(req: Request) {
     createdBy: s.uid,
   });
 
-  await audit(s, "combined_visit_pdf", "document", saved.id, {
-    appointmentId,
-    pageCount,
-    sourceCount: includedCount,
-    sourceIds: chosen.map((c) => c.id),
-  });
+  if (!body?.auto) {
+    await audit(s, "combined_visit_pdf", "document", saved.id, {
+      appointmentId,
+      pageCount,
+      sourceCount: includedCount,
+      sourceIds: chosen.map((c) => c.id),
+    });
+  }
 
   return NextResponse.json({
     ok: true,

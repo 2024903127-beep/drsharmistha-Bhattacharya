@@ -27,8 +27,21 @@ const W = 794,
   S = 2;
 const MIN_PT_DIST_SQ = 0.42; // (~0.65 logical px) filters 240Hz micro-jitter without losing sharp corners
 const PALM_COOLDOWN_MS = 1800; // brief automatic palm suppression after Apple Pencil activity
+const AUTO_SAVE_DELAY_MS = 3500; // idle pause after last pen stroke before syncing PDF in background
 const THUMB_W = 198,
   THUMB_H = 280;
+
+export type PadSyncState = "idle" | "dirty" | "saving" | "saved" | "error";
+
+export type TabSyncHandle = {
+  flush: () => Promise<boolean>;
+  isDirty: () => boolean;
+};
+
+export type SaveDocOptions = {
+  auto?: boolean;
+  slot?: "pad" | "typed" | "discharge";
+};
 
 type Pt = { x: number; y: number; p: number };
 type Stroke = { tool: "pen" | "eraser"; color: string; size: number; pts: Pt[] };
@@ -382,11 +395,15 @@ export function A4Pad({
   patient,
   initialDraft,
   onSave,
+  onSyncState,
+  registerSync,
 }: {
   id: string;
   patient: string;
   initialDraft?: SerializedDraftV2 | null;
-  onSave: (f: File, kind: string) => Promise<void>;
+  onSave: (f: File, kind: string, opts?: SaveDocOptions) => Promise<void>;
+  onSyncState?: (state: PadSyncState, source: "pad", err?: string) => void;
+  registerSync?: (source: "pad", handle: TabSyncHandle | null) => void;
 }) {
   const base = useRef<HTMLCanvasElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
@@ -412,6 +429,15 @@ export function A4Pad({
   // Deferred UI sync & draft persistence timers (never block pointerup -> next pointerdown)
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revisionRef = useRef(0);
+  const savedRevisionRef = useRef(0);
+  const inFlightSaveRef = useRef<Promise<boolean> | null>(null);
+  const performSaveRef = useRef<(opts?: { auto?: boolean }) => Promise<boolean>>(async () => true);
+  const onSyncStateRef = useRef(onSyncState);
+  onSyncStateRef.current = onSyncState;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
 
   // Tool & UI states
   const [stylusOnly, setStylusOnly] = useState(false);
@@ -516,7 +542,38 @@ export function A4Pad({
       clearTimeout(syncTimer.current);
       syncTimer.current = null;
     }
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current);
+      autoSaveTimer.current = null;
+    }
   }, []);
+
+  const hasAnyInkInDeck = useCallback(() => {
+    const active = pagesRef.current[activeIdxRef.current];
+    if (active && strokes.current.length > 0) return true;
+    return pagesRef.current.some((p, i) => (i === activeIdxRef.current ? strokes.current.length > 0 : p.strokes.length > 0));
+  }, []);
+
+  const scheduleAutoSave = useCallback(() => {
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    autoSaveTimer.current = setTimeout(() => {
+      autoSaveTimer.current = null;
+      // Never start PDF encoding while Apple Pencil / touch is actively drawing
+      if (activePointerId.current !== null || cur.current !== null) {
+        scheduleAutoSave();
+        return;
+      }
+      if (revisionRef.current === savedRevisionRef.current) return;
+      void performSaveRef.current({ auto: true });
+    }, AUTO_SAVE_DELAY_MS);
+  }, []);
+
+  const markDirty = useCallback(() => {
+    revisionRef.current += 1;
+    onSyncStateRef.current?.("dirty", "pad");
+    scheduleDraftSave();
+    scheduleAutoSave();
+  }, [scheduleAutoSave, scheduleDraftSave]);
 
   const getInkCtx = useCallback(() => {
     if (!inkCtx.current && ink.current) {
@@ -681,13 +738,16 @@ export function A4Pad({
     setPageMeta(toMeta(pagesRef.current));
     setGalleryOpen(false);
     flushDraftNow();
+    if (hasAnyInkInDeck()) {
+      markDirty();
+    }
     flashMsg(`Page ${prevNum} archived · Now writing on Page ${newIdx + 1}`);
 
     // Scroll gently back to the top of the new blank sheet on iPad
     if (typeof window !== "undefined") {
       window.scrollTo({ top: Math.min(window.scrollY, 160), behavior: "smooth" });
     }
-  }, [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, redraw, syncActiveIntoDeck]);
+  }, [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, hasAnyInkInDeck, markDirty, redraw, syncActiveIntoDeck]);
 
   const toggleLetterhead = useCallback(
     (checked: boolean) => {
@@ -695,8 +755,9 @@ export function A4Pad({
       if (p) p.letterhead = checked;
       setLetterhead(checked);
       flushDraftNow();
+      if (hasAnyInkInDeck()) markDirty();
     },
-    [flushDraftNow],
+    [flushDraftNow, hasAnyInkInDeck, markDirty],
   );
 
   const toggleRuled = useCallback(
@@ -705,8 +766,9 @@ export function A4Pad({
       if (p) p.ruled = checked;
       setRuled(checked);
       flushDraftNow();
+      if (hasAnyInkInDeck()) markDirty();
     },
-    [flushDraftNow],
+    [flushDraftNow, hasAnyInkInDeck, markDirty],
   );
 
   const openGallery = useCallback(() => {
@@ -757,9 +819,10 @@ export function A4Pad({
       setN({ u: p.strokes.length, r: p.redo.length });
       setPageMeta(toMeta(pages));
       flushDraftNow();
+      if (hasAnyInkInDeck()) markDirty();
       flashMsg(`Page ${idx + 1} removed. ${pages.length} page${pages.length === 1 ? "" : "s"} remaining.`);
     },
-    [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, redraw, syncActiveIntoDeck],
+    [cancelPendingBackgroundWork, drawBaseFor, flashMsg, flushDraftNow, hasAnyInkInDeck, markDirty, redraw, syncActiveIntoDeck],
   );
 
   const movePage = useCallback(
@@ -797,8 +860,9 @@ export function A4Pad({
       drawBaseFor(letterhead, ruled, nextActive, pages.length);
       setPageMeta(toMeta(pages));
       flushDraftNow();
+      if (hasAnyInkInDeck()) markDirty();
     },
-    [drawBaseFor, flushDraftNow, letterhead, patient, ruled, syncActiveIntoDeck],
+    [drawBaseFor, flushDraftNow, hasAnyInkInDeck, letterhead, markDirty, patient, ruled, syncActiveIntoDeck],
   );
 
   // Coordinate mapping from screen pixels to logical 794x1123 A4 units
@@ -1070,8 +1134,11 @@ export function A4Pad({
       commitStrokeFast(s, getInkCtx());
       lastDrawnIdx.current = 0;
 
+      revisionRef.current += 1;
       scheduleSync();
       scheduleDraftSave();
+      scheduleAutoSave();
+      onSyncStateRef.current?.("dirty", "pad");
     };
 
     const onPointerUp = (e: PointerEvent) => {
@@ -1105,7 +1172,7 @@ export function A4Pad({
       window.removeEventListener("scroll", invalidateRect);
       window.removeEventListener("resize", invalidateRect);
     };
-  }, [at, cancelPendingBackgroundWork, drawLiveSegments, getInkCtx, scheduleDraftSave, scheduleSync]);
+  }, [at, cancelPendingBackgroundWork, drawLiveSegments, getInkCtx, scheduleAutoSave, scheduleDraftSave, scheduleSync]);
 
   const undo = useCallback(() => {
     cancelPendingBackgroundWork();
@@ -1114,9 +1181,9 @@ export function A4Pad({
       redo.current.push(s);
       redraw();
       syncNow();
-      scheduleDraftSave();
+      markDirty();
     }
-  }, [cancelPendingBackgroundWork, redraw, scheduleDraftSave, syncNow]);
+  }, [cancelPendingBackgroundWork, markDirty, redraw, syncNow]);
 
   const redoFn = useCallback(() => {
     cancelPendingBackgroundWork();
@@ -1125,9 +1192,9 @@ export function A4Pad({
       strokes.current.push(s);
       redraw();
       syncNow();
-      scheduleDraftSave();
+      markDirty();
     }
-  }, [cancelPendingBackgroundWork, redraw, scheduleDraftSave, syncNow]);
+  }, [cancelPendingBackgroundWork, markDirty, redraw, syncNow]);
 
   const clear = useCallback(() => {
     if (!strokes.current.length || !confirm(`Clear everything written on Page ${activeIdxRef.current + 1}?`)) return;
@@ -1139,7 +1206,14 @@ export function A4Pad({
     redraw();
     syncNow();
     flushDraftNow();
-  }, [cancelPendingBackgroundWork, flushDraftNow, redraw, syncNow]);
+    if (hasAnyInkInDeck()) {
+      markDirty();
+    } else {
+      // Nothing left on any page — clear any dirty indicator without uploading an empty sheet
+      savedRevisionRef.current = revisionRef.current;
+      onSyncStateRef.current?.("idle", "pad");
+    }
+  }, [cancelPendingBackgroundWork, flushDraftNow, hasAnyInkInDeck, markDirty, redraw, syncNow]);
 
   // Keyboard shortcut listener (Ctrl+Z / Cmd+Z) and Escape to close pages drawer
   useEffect(() => {
@@ -1299,32 +1373,103 @@ export function A4Pad({
     }
   }
 
-  async function save() {
-    setBusy(true);
-    setMsg("");
-    try {
-      const { blob, count } = await makePdf();
-      const name = makeFname(count);
-      await onSave(new File([blob], name, { type: "application/pdf" }), "A4 pad PDF");
-      // Persist handwritten pages on the server so re-opening this visit restores strokes on any device
+  async function performSave(opts?: { auto?: boolean }): Promise<boolean> {
+    const auto = Boolean(opts?.auto);
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current);
+      autoSaveTimer.current = null;
+    }
+
+    // If a save is already running, wait for it and then run again if newer strokes arrived
+    if (inFlightSaveRef.current) {
+      await inFlightSaveRef.current;
+      if (revisionRef.current !== savedRevisionRef.current) {
+        return performSave(opts);
+      }
+      return true;
+    }
+
+    if (auto && !hasAnyInkInDeck()) {
+      savedRevisionRef.current = revisionRef.current;
+      onSyncStateRef.current?.("idle", "pad");
+      return true;
+    }
+
+    const targetRev = revisionRef.current;
+    const task = (async (): Promise<boolean> => {
+      if (!auto) {
+        setBusy(true);
+        setMsg("");
+      }
+      onSyncStateRef.current?.("saving", "pad");
       try {
+        const { blob, count } = await makePdf();
+        const name = makeFname(count);
+        await onSaveRef.current(new File([blob], name, { type: "application/pdf" }), "A4 pad PDF", {
+          auto,
+          slot: "pad",
+        });
+
+        // Persist handwritten pages on the server so re-opening this visit restores strokes on any device
         const padDraft = JSON.parse(serializeDraft(pagesRef.current, activeIdxRef.current));
-        fetch(`/api/staff/consultations/${id}/draft`, {
+        await fetch(`/api/staff/consultations/${id}/draft`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ padDraft }),
         }).catch(() => {});
-      } catch {}
-      flashMsg(
-        count > 1
-          ? `Added ${count}-page handwritten sheet to this visit packet.`
-          : "Added handwritten page to this visit packet.",
-      );
-    } catch (e) {
-      flashMsg((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+
+        savedRevisionRef.current = Math.max(savedRevisionRef.current, targetRev);
+        if (revisionRef.current !== savedRevisionRef.current) {
+          // Doctor kept writing while the PDF uploaded — queue one more silent sync
+          onSyncStateRef.current?.("dirty", "pad");
+          scheduleAutoSave();
+        } else {
+          onSyncStateRef.current?.("saved", "pad");
+        }
+
+        if (!auto) {
+          flashMsg(
+            count > 1
+              ? `Synced ${count}-page handwritten sheet to this visit packet.`
+              : "Synced handwritten page to this visit packet.",
+          );
+        }
+        return true;
+      } catch (e) {
+        const errText = (e as Error).message || "Could not auto-save handwritten sheet.";
+        onSyncStateRef.current?.("error", "pad", errText);
+        if (!auto) flashMsg(errText);
+        return false;
+      } finally {
+        if (!auto) setBusy(false);
+        inFlightSaveRef.current = null;
+      }
+    })();
+
+    inFlightSaveRef.current = task;
+    return task;
+  }
+
+  performSaveRef.current = performSave;
+
+  // Register imperative flush handle with Workspace so switching tabs or tapping Send always syncs latest strokes
+  useEffect(() => {
+    if (!registerSync) return;
+    registerSync("pad", {
+      isDirty: () => revisionRef.current !== savedRevisionRef.current && hasAnyInkInDeck(),
+      flush: async () => {
+        if (revisionRef.current === savedRevisionRef.current) {
+          if (inFlightSaveRef.current) return inFlightSaveRef.current;
+          return true;
+        }
+        return performSaveRef.current({ auto: true });
+      },
+    });
+    return () => registerSync("pad", null);
+  }, [hasAnyInkInDeck, registerSync]);
+
+  async function save() {
+    await performSave({ auto: false });
   }
 
   const totalPages = pageMeta.length;
