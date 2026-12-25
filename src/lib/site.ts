@@ -36,7 +36,7 @@ export const site = {
     maps: "https://www.google.com/maps/search/?api=1&query=Delhi+NCR+India",
   },
   hours: [
-    { days: "Monday to Saturday", time: "10:00 AM to 7:00 PM, by prior appointment" },
+    { days: "Monday to Saturday", time: "10:00 AM to 10:00 PM, by prior appointment (30-min slots after 8:00 PM)" },
     { days: "Sunday", time: "Closed (emergency and inpatient on-call only)" },
   ],
   // Online consultation fee in INR (configured via CONSULTATION_FEE_INR).

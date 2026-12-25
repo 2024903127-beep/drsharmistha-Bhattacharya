@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, dbConfigured } from "./db";
-import { slotsFor } from "./slots";
+import { slotDurationMs, slotsFor } from "./slots";
 import { istTime, fmtDateLong, fmtTime } from "./fmt";
 import { normalizePhone } from "./phone";
 import { audit } from "./audit";
@@ -11,7 +11,7 @@ import { notifyBookingConfirmed, notifyChange, notifyClinic, type A, type P } fr
 import { createMeetEvent, deleteEvent, freeBusy, googleConfigured, moveEvent } from "./integrations/google";
 import type { BookingInput } from "./validation";
 
-const HOLD_MINUTES = 10, SLOT_MS = 3600_000;
+const HOLD_MINUTES = 10;
 export const slotStart = (date: string, time: string) => new Date(`${date}T${time}:00+05:30`);
 type Actor = { uid?: string; name: string } | null;
 
@@ -30,7 +30,7 @@ export async function availableSlots(date: string, leadMinutes = 30): Promise<st
   if (googleConfigured()) busy = await freeBusy(from, to).catch(() => []); // calendar outage must not block bookings
   return base.filter((t) => {
     if (taken.has(t)) return false;
-    const s = slotStart(date, t).getTime(), e = s + SLOT_MS;
+    const s = slotStart(date, t).getTime(), e = s + slotDurationMs(t);
     return !busy.some((b) => new Date(b.start).getTime() < e && new Date(b.end).getTime() > s);
   });
 }
@@ -48,7 +48,7 @@ async function upsertPatientAndInsertAppt(
   const isConfirmed = mode === "confirmed";
   const { data: appt, error } = await db().from("appointments").insert({
     ref, patient_id: patient.id, service: b.service, mode: "online",
-    starts_at: start.toISOString(), ends_at: new Date(start.getTime() + SLOT_MS).toISOString(),
+    starts_at: start.toISOString(), ends_at: new Date(start.getTime() + slotDurationMs(b.time)).toISOString(),
     status: mode,
     hold_expires_at: isConfirmed ? null : new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(),
     confirmed_at: isConfirmed ? new Date().toISOString() : null,
@@ -131,7 +131,7 @@ const load = async (id: string) => (await db().from("appointments").select("*, p
 
 export async function rescheduleAppointment(id: string, date: string, time: string, actor: Actor) {
   if (!(await availableSlots(date)).includes(time)) return { ok: false, error: "That time is not available." };
-  const start = slotStart(date, time), end = new Date(start.getTime() + SLOT_MS);
+  const start = slotStart(date, time), end = new Date(start.getTime() + slotDurationMs(time));
   const { data: a, error } = await db().from("appointments").update({ starts_at: start.toISOString(), ends_at: end.toISOString(), reminded_24h: false, reminded_1h: false })
     .eq("id", id).in("status", ["confirmed", "held"]).select("*, patients(*)").maybeSingle();
   if (error?.code === "23505") return { ok: false, error: "That time was just taken." };

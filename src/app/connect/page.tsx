@@ -182,7 +182,7 @@ export default function ConnectPage() {
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Clock className="mt-0.5 size-4 shrink-0 text-gold-deep" aria-hidden />
-                    <span className="text-stone">Mon–Sat · 10:00 AM – 7:00 PM (prior appointment)</span>
+                    <span className="text-stone">Mon–Sat · 10:00 AM – 10:00 PM (prior appointment)</span>
                   </div>
                 </div>
 

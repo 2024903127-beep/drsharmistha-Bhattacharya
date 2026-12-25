@@ -149,7 +149,7 @@ export const physicianLd = {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
       opens: "10:00",
-      closes: "19:00",
+      closes: "22:00",
     },
     {
       "@type": "OpeningHoursSpecification",
@@ -288,7 +288,7 @@ export const localBusinessLd = {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
       opens: "10:00",
-      closes: "19:00",
+      closes: "22:00",
     },
   ],
   geo: { "@type": "GeoCoordinates", latitude: "28.5355", longitude: "77.2090" },
