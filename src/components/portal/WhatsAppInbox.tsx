@@ -13,11 +13,14 @@ import {
   AlertCircle,
   CalendarPlus,
   ChevronLeft,
+  Hand,
 } from "lucide-react";
+
 type WaThreadMessage = {
   id: string;
   direction: "inbound" | "outbound" | "template";
   template: string;
+  label?: string;
   text: string;
   status: string;
   at: string;
@@ -59,6 +62,7 @@ export function WhatsAppInbox({ initialPhone = "" }: { initialPhone?: string }) 
   const [text, setText] = useState("");
   const [includeBookBtn, setIncludeBookBtn] = useState(false);
   const [sending, setSending] = useState(false);
+  const [sendingHello, setSendingHello] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [newPhone, setNewPhone] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
@@ -110,6 +114,40 @@ export function WhatsAppInbox({ initialPhone = "" }: { initialPhone?: string }) 
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [active?.messages.length]);
 
+  async function sendHelloTemplate() {
+    const targetPhone = active?.phone || newPhone.trim();
+    if (!targetPhone || sendingHello) return;
+    setSendingHello(true);
+    setStatusMsg(null);
+    try {
+      const r = await fetch("/api/staff/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "start_conversation",
+          to: targetPhone,
+          name: active?.name,
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok) {
+        setStatusMsg({ ok: false, text: data.error || "Could not send Hello template." });
+        return;
+      }
+      setStatusMsg({
+        ok: true,
+        text: "Hello template sent! Once the patient taps Hello, this chat opens for 24h free-form replies.",
+      });
+      await loadThreads(true);
+      const digits = targetPhone.replace(/\D+/g, "");
+      if (digits) setSelectedKey(digits.length === 10 ? `91${digits}` : digits);
+    } catch {
+      setStatusMsg({ ok: false, text: "Network error while sending Hello template." });
+    } finally {
+      setSendingHello(false);
+    }
+  }
+
   async function sendReply(e: React.FormEvent) {
     e.preventDefault();
     const targetPhone = active?.phone || newPhone.trim();
@@ -120,7 +158,7 @@ export function WhatsAppInbox({ initialPhone = "" }: { initialPhone?: string }) 
       const r = await fetch("/api/staff/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: targetPhone, text: text.trim(), includeBookButton: includeBookBtn }),
+        body: JSON.stringify({ action: "reply", to: targetPhone, text: text.trim(), includeBookButton: includeBookBtn }),
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.ok) {
@@ -262,13 +300,24 @@ export function WhatsAppInbox({ initialPhone = "" }: { initialPhone?: string }) 
           )}
         </header>
 
-        {/* Window Status Banner */}
+        {/* Window Status Banner with 1-Click Hello Opener Template */}
         {active && !active.windowOpen && (
-          <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
-            <Clock size={14} className="shrink-0" aria-hidden />
-            <span>
-              Last patient message was over 24h ago. Free-form API replies only deliver after the patient messages first — or use <strong>Open in WhatsApp</strong>.
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-950">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <Clock size={14} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
+              <span>
+                24h reply window is closed. Send the <strong>&ldquo;Hello&rdquo; opener template</strong> so the patient taps <strong>Hello</strong> to unlock live chat here — or use <strong>Open in WhatsApp</strong>.
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={sendingHello}
+              onClick={() => void sendHelloTemplate()}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-p-primary px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-p-primary/90 disabled:opacity-50"
+            >
+              <Hand size={13} aria-hidden />
+              {sendingHello ? "Sending…" : "Send Hello Template"}
+            </button>
           </div>
         )}
 
@@ -278,33 +327,32 @@ export function WhatsAppInbox({ initialPhone = "" }: { initialPhone?: string }) 
             active.messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex flex-col ${
-                  m.direction === "inbound"
-                    ? "items-start"
-                    : m.direction === "template"
-                      ? "items-center"
-                      : "items-end"
-                }`}
+                className={`flex flex-col ${m.direction === "inbound" ? "items-start" : "items-end"}`}
               >
-                {m.direction === "template" ? (
-                  <div className="max-w-md rounded-full border border-p-border bg-white px-3.5 py-1.5 text-center text-[11px] text-p-muted shadow-sm">
-                    <span className="font-semibold text-p-primary">{m.text}</span>
-                    <span className="ml-2 opacity-70">{fmtTimeShort(m.at)}</span>
-                  </div>
-                ) : (
-                  <div
-                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm whitespace-pre-wrap ${
-                      m.direction === "inbound"
-                        ? "rounded-bl-sm border border-p-border bg-white text-p-text"
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm whitespace-pre-wrap ${
+                    m.direction === "inbound"
+                      ? "rounded-bl-sm border border-p-border bg-white text-p-text"
+                      : m.direction === "template"
+                        ? "rounded-br-sm border border-p-primary/20 bg-p-mint text-p-text"
                         : "rounded-br-sm bg-p-primary text-white"
+                  }`}
+                >
+                  {m.direction === "template" && m.label && (
+                    <p className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-p-primary border border-p-primary/15">
+                      {m.label}
+                    </p>
+                  )}
+                  <p className="leading-relaxed">{m.text}</p>
+                  <p
+                    className={`mt-1 text-[10px] ${
+                      m.direction === "outbound" ? "text-white/70" : "text-p-muted"
                     }`}
                   >
-                    <p>{m.text}</p>
-                    <p className={`mt-1 text-[10px] ${m.direction === "inbound" ? "text-p-muted" : "text-white/70"}`}>
-                      {fmtTimeShort(m.at)} {m.status === "failed" ? "· Failed" : ""}
-                    </p>
-                  </div>
-                )}
+                    {fmtTimeShort(m.at)}
+                    {m.status === "failed" ? " · Failed" : m.direction === "template" ? " · Sent via Meta template" : ""}
+                  </p>
+                </div>
               </div>
             ))
           ) : (
@@ -336,13 +384,24 @@ export function WhatsAppInbox({ initialPhone = "" }: { initialPhone?: string }) 
         {/* Composer */}
         <form onSubmit={sendReply} className="border-t border-p-border bg-white p-3 space-y-2">
           {!active && (
-            <input
-              required
-              placeholder="Patient phone (e.g. +91 82870 34496)"
-              value={newPhone}
-              onChange={(e) => setNewPhone(e.target.value)}
-              className="p-input !min-h-10 text-xs"
-            />
+            <div className="flex flex-wrap gap-2">
+              <input
+                required
+                placeholder="Patient phone (e.g. +91 82870 34496)"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                className="p-input flex-1 !min-h-10 text-xs"
+              />
+              <button
+                type="button"
+                disabled={sendingHello || !newPhone.trim()}
+                onClick={() => void sendHelloTemplate()}
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-amber-600 px-3 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                <Hand size={13} aria-hidden />
+                {sendingHello ? "Sending…" : "Send Hello Template"}
+              </button>
+            </div>
           )}
           <div className="flex items-end gap-2">
             <textarea

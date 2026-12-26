@@ -1,7 +1,14 @@
 import "server-only";
 import { Document, Image, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { createElement as h } from "react";
-import { formatMoneyDecimal, type ClinicBankDetails, type CurrencyCode } from "./payment-tiers";
+import { type ClinicBankDetails, type CurrencyCode } from "./payment-tiers";
+
+// Standard PDF Helvetica (WinAnsi) lacks the ₹ glyph (U+20B9), so render "Rs. " for crisp output everywhere.
+const pdfSafeMoney = (s: string) => s.replace(/₹\s*/g, "Rs. ");
+const formatPdfMoneyDecimal = (amount: number, currency: CurrencyCode) =>
+  currency === "USD"
+    ? `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`
+    : `Rs. ${amount.toLocaleString("en-IN")}.00`;
 
 // Brand colours (Dr. Sharmistha — Midnight Navy & Champagne)
 const NAVY      = "#16263b";
@@ -124,6 +131,9 @@ export interface ReceiptData {
   service: string;
   serviceLabel?: string;
   slot: string;
+  bookingRef?: string | null;
+  meetLink?: string | null;
+  isInPerson?: boolean;
   amountInr: number; // Whole amount (INR or USD when currency === "USD")
   currency?: CurrencyCode;
   displayAmount?: string;
@@ -133,7 +143,7 @@ export interface ReceiptData {
 
 export async function renderReceiptPdf(data: ReceiptData): Promise<Buffer> {
   const currency: CurrencyCode = data.currency ?? "INR";
-  const formattedAmt = data.displayAmount ?? formatMoneyDecimal(data.amountInr, currency);
+  const formattedAmt = data.displayAmount ? pdfSafeMoney(data.displayAmount) : formatPdfMoneyDecimal(data.amountInr, currency);
   const serviceText = data.serviceLabel ?? `Online video consultation — ${data.service}`;
   const methodLabel = data.method
     ? ({ upi: "UPI", bank: "HDFC Bank Transfer", cash: "Cash", card: "Card", paypal: "PayPal" }[data.method.toLowerCase()] ?? data.method.toUpperCase())
@@ -141,12 +151,18 @@ export async function renderReceiptPdf(data: ReceiptData): Promise<Buffer> {
 
   const rows: [string, string][] = [
     ["Receipt no.", data.invoiceNo],
-    ["Date", data.date],
+    ...(data.bookingRef ? [["Booking reference", data.bookingRef] as [string, string]] : []),
+    ["Date issued", data.date],
     ["Patient", data.patient],
-    ["Phone", data.phone],
+    ["Phone / WhatsApp", data.phone],
     ...(data.email ? [["Email", data.email] as [string, string]] : []),
     ["Service", serviceText],
     ["Consultation time", data.slot],
+    ...(data.isInPerson
+      ? [["Location", "NABH-Accredited Surgical Centre · Delhi & NCR"] as [string, string]]
+      : data.meetLink
+        ? [["Google Meet link", data.meetLink] as [string, string]]
+        : []),
     ["Payment ref. / ID", data.paymentId],
     ["Payment method", methodLabel],
   ];
@@ -224,7 +240,7 @@ export async function renderConsultationSlipPdf(data: ConsultationSlipData): Pro
   const isUsd = currency === "USD";
   const isPaid = data.paymentStatus === "PAID";
   const consultLabel = data.consultTypeLabel ?? (isInPerson ? "In-Person Clinic Visit" : isUsd ? "International Video Consultation" : "Video Consultation (India)");
-  const feeDisplay = data.feeDisplay ?? (isUsd ? "$40 USD" : isInPerson ? "₹1,500" : "₹1,000");
+  const feeDisplay = pdfSafeMoney(data.feeDisplay ?? (isUsd ? "$40 USD" : isInPerson ? "Rs. 1,500" : "Rs. 1,000"));
 
   const instructions = isInPerson
     ? "1. Please arrive at the clinic 10 minutes before your scheduled appointment time.\n" +

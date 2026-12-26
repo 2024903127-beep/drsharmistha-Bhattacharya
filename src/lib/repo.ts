@@ -217,13 +217,13 @@ export async function listMessages() {
     to: m.recipient,
     status:
       m.status === "sent"
-        ? /fallback/i.test(m.error || "")
+        ? m.error && !m.error.startsWith("MSG:") && /fallback/i.test(m.error)
           ? "24h fallback"
           : "Sent"
         : m.status === "skipped"
           ? "Skipped"
           : "Failed",
-    error: m.error as string | null,
+    error: m.error && m.error.startsWith("MSG:") ? null : (m.error as string | null),
   }));
 }
 export async function listAudit() {

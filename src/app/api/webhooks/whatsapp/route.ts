@@ -164,6 +164,25 @@ async function handleInboundMessage(msg: InboundMsg, profileName?: string) {
 
   const btnKey = `${buttonId} ${buttonTitle}`.toLowerCase();
 
+  // -1) Quick Reply: Hello / Start Chat (from start_conversation_v1 — opens 24h free-form window)
+  if (buttonTitle && /^(say\s*)?hello$|start\s*(chat|conversation)/i.test(buttonTitle.trim())) {
+    await logInbound({
+      msgId: msg.id,
+      patientId: patient?.id,
+      apptId: appt?.id,
+      phone: from,
+      kind: "inbound_hello",
+      summary: `${buttonTitle} (24h chat opened)`,
+    });
+    await sendTextMessage(
+      from,
+      `Hello *${displayName}*! 👋\n\n` +
+        `Thank you for connecting with *Dr. Sharmistha Bhattacharyya's Clinic*. Our team can now message you directly here — feel free to reply anytime.\n\n` +
+        `— *Dr. Sharmistha Bhattacharyya Clinic*`,
+    );
+    return;
+  }
+
   // 0) Quick Reply: Payment Sent (from payment_instructions_v4)
   if (buttonTitle && /payment\s*sent|i\s*paid|paid/.test(btnKey)) {
     await logInbound({

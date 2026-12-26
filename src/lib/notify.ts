@@ -19,17 +19,22 @@ export type P = { id: string; full_name: string; phone: string; email?: string |
 export type A = { id: string; ref: string; service: string; starts_at: string; meet_link?: string | null; mode?: string | null };
 type Ctx = { a?: string; p?: string };
 
-// Logging helper
-async function record(c: Ctx, channel: "whatsapp" | "email", template: string, to: string, r: Sent) {
+// Logging helper (stores readable outbound preview prefixed with "MSG:" so WhatsApp Inbox displays exact sent text)
+async function record(c: Ctx, channel: "whatsapp" | "email", template: string, to: string, r: Sent, preview?: string) {
   if (!dbConfigured()) return;
   try {
+    const errCol = r.error
+      ? r.error
+      : r.ok && channel === "whatsapp" && preview
+        ? `MSG:${preview.slice(0, 1400)}`
+        : null;
     await db().from("message_log").insert({
       appointment_id: c.a ?? null,
       patient_id: c.p ?? null,
       channel, template, recipient: to,
       status: r.ok ? "sent" : r.skipped ? "skipped" : "failed",
       provider_id: r.id ?? null,
-      error: r.error ?? null,
+      error: errCol,
     });
   } catch { /* logging must never break sending */ }
 }
@@ -59,7 +64,7 @@ async function wa(
     fallbackMedia: opts?.fallbackMedia,
     fallbackText: opts?.fallbackText,
   }).catch((e): Sent => ({ ok: false, error: String(e) }));
-  await record(c, "whatsapp", r.templateUsed ?? template, to, r);
+  await record(c, "whatsapp", r.templateUsed ?? template, to, r, opts?.fallbackText);
   return r;
 }
 

@@ -12,6 +12,9 @@ export async function buildInvoicePdf(o: {
   service: string;
   serviceLabel?: string;
   slot: string;
+  bookingRef?: string | null;
+  meetLink?: string | null;
+  isInPerson?: boolean;
   amountInr: number;
   currency?: CurrencyCode;
   displayAmount?: string;
@@ -27,6 +30,9 @@ export async function buildInvoicePdf(o: {
     service: o.service,
     serviceLabel: o.serviceLabel,
     slot: o.slot,
+    bookingRef: o.bookingRef,
+    meetLink: o.meetLink,
+    isInPerson: o.isInPerson,
     amountInr: o.amountInr,
     currency: o.currency,
     displayAmount: o.displayAmount,

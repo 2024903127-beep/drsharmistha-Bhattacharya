@@ -1,6 +1,6 @@
 # WhatsApp Message Templates (`v4` — Rich Emojis, Buttons & PDF Attachments)
 
-All 9 clinic templates use **Utility (`en`)** category, structured emoji spacing, a clean clinic footer (`Dr. Sharmistha Bhattacharyya · Delhi & NCR`), native Meta buttons (`Call Clinic`, `URL`, `Quick Reply`), and **direct PDF Document headers** for:
+All 10 clinic templates use **Utility (`en`)** category, structured emoji spacing, a clean clinic footer (`Dr. Sharmistha Bhattacharyya · Delhi & NCR`), native Meta buttons (`Call Clinic`, `URL`, `Quick Reply`), and **direct PDF Document headers** for:
 - `booking_confirmation_v4` (Consultation Slip PDF)
 - `payment_receipt_v4` (Payment Receipt PDF)
 - `prescription_ready_v4` (Prescription / Combined Visit PDF)
@@ -19,6 +19,7 @@ Zero-downtime fallback: while any `v4` template is pending Meta approval, `src/l
 | `prescription_ready_v4` | `prescription_ready` | **Document (Prescription PDF)** | `I Have a Question`, `Call Clinic`, `Book Follow-Up` (URL) |
 | `report_ready_v4` | `report_ready` | **Document (Report PDF)** | `I Have a Question`, `Call Clinic`, `Book Review` (URL) |
 | `followup_checkin_v4` | `followup_checkin` | Text: `Post-Consultation Check-In` | `Everything is Clear`, `Have a Question`, `Book Next Visit` (URL) |
+| `start_conversation_v1` | *(no fallback)* | Text: `Message from Clinic Desk` | `Hello` (Quick Reply — unlocks 24h window), `Call Clinic` |
 
 ## Env Overrides (Optional)
 Override any slot name in Vercel Environment Variables if needed:
@@ -31,3 +32,4 @@ Override any slot name in Vercel Environment Variables if needed:
 - `WHATSAPP_TEMPLATE_PRESCRIPTION_READY`
 - `WHATSAPP_TEMPLATE_REPORT_READY`
 - `WHATSAPP_TEMPLATE_FOLLOWUP`
+- `WHATSAPP_TEMPLATE_START_CONVERSATION`

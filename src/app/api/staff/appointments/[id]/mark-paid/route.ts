@@ -88,8 +88,9 @@ export async function POST(
       .eq("id", appt.id);
   }
 
-  // Build official Paid Receipt PDF and send via WhatsApp (PDF attached) + Email.
+  // Build official Paid Receipt PDF (also includes slot, booking ref & Meet link / clinic location) and send via WhatsApp + Email.
   let notified = false;
+  let pdfError = "";
   try {
     const pdf = await buildInvoicePdf({
       invoiceNo,
@@ -100,6 +101,9 @@ export async function POST(
       service: appt.service,
       serviceLabel: `${payInfo.label} — ${appt.service}`,
       slot: `${fmtDateLong(appt.starts_at)}, ${fmtTime(appt.starts_at)} IST`,
+      bookingRef: appt.ref,
+      meetLink: payInfo.isInPerson ? null : (appt.meet_link ?? null),
+      isInPerson: payInfo.isInPerson,
       amountInr: payInfo.amount,
       currency: payInfo.currency,
       displayAmount: payInfo.display,
@@ -121,6 +125,7 @@ export async function POST(
     );
     notified = sent.some((r) => r.ok);
   } catch (e) {
+    pdfError = (e as Error).message || String(e);
     await audit(s, "manual_receipt_failed", "payment", payRow.id, { error: String(e) });
   }
 
@@ -135,6 +140,9 @@ export async function POST(
   return NextResponse.json({
     ok: true,
     invoiceNo,
-    summary: `Marked Paid (${payInfo.display}, ${method.toUpperCase()}). Receipt ${invoiceNo}${notified ? " sent to patient." : " saved."}`,
+    notified,
+    summary: pdfError
+      ? `Marked Paid (${payInfo.display}), but receipt PDF failed: ${pdfError}`
+      : `Marked Paid (${payInfo.display}, ${method.toUpperCase()}). Receipt ${invoiceNo}${notified ? " sent to patient on WhatsApp & email." : " saved (delivery skipped/failed — check Audit/Messages)."}`,
   });
 }

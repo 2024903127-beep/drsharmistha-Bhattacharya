@@ -20,7 +20,8 @@ export type WaTemplateSlot = {
     | "appointment_cancelled"
     | "prescription_ready"
     | "report_ready"
-    | "followup_checkin";
+    | "followup_checkin"
+    | "start_conversation";
   envVar: string;
   defaultName: string;
   legacyName: string;
@@ -105,6 +106,14 @@ export const WHATSAPP_TEMPLATE_SLOTS: readonly WaTemplateSlot[] = [
     defaultName: "followup_checkin_v4",
     legacyName: "followup_checkin",
     trigger: "2 hours after consultation completed",
+    paramLabels: ["Patient name"],
+  },
+  {
+    key: "start_conversation",
+    envVar: "WHATSAPP_TEMPLATE_START_CONVERSATION",
+    defaultName: "start_conversation_v1",
+    legacyName: "",
+    trigger: "Open 24h chat window from WhatsApp Inbox (patient taps Hello button)",
     paramLabels: ["Patient name"],
   },
 ] as const;
