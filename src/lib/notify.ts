@@ -38,6 +38,8 @@ async function wa(
   template: string,
   params: string[],
   opts?: {
+    legacyParams?: string[];
+    legacySupportsMedia?: boolean;
     buttonToken?: string;
     mediaHeader?: WaMediaAttachment;
     fallbackMedia?: WaMediaAttachment;
@@ -48,6 +50,8 @@ async function wa(
     to,
     name: template,
     params,
+    legacyParams: opts?.legacyParams,
+    legacySupportsMedia: opts?.legacySupportsMedia,
     buttonToken: opts?.buttonToken,
     mediaHeader: opts?.mediaHeader,
     fallbackMedia: opts?.fallbackMedia,
@@ -63,25 +67,66 @@ async function logEmail(c: Ctx, to: string | null | undefined, template: string,
 }
 
 const slot = (a: A) => [fmtDateLong(a.starts_at), fmtTime(a.starts_at)] as const;
-const meet = (a: A) => a.meet_link || "shared before your consultation";
+const meet = (a: A) => a.meet_link || "Shared before your consultation";
 
-// Booking confirmed
+// Booking confirmed (attaches branded Consultation Slip PDF + Payment Receipt PDF when paid)
 export async function notifyBookingConfirmed(
   a: A,
   p: P,
   inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null,
-  opts?: { feePendingInr?: number | null },
+  opts?: {
+    feePendingInr?: number | null;
+    slip?: { docId: string; slipNo: string; pdfBytes: Buffer } | null;
+  },
 ) {
   const c = { a: a.id, p: p.id };
   const [d, t] = slot(a);
   const out: Sent[] = [];
 
-  // WhatsApp — booking confirmation
+  // Upload Consultation Slip PDF for direct WhatsApp document header attachment
+  let slipMedia: WaMediaAttachment | undefined;
+  if (whatsappConfigured() && opts?.slip?.pdfBytes) {
+    const slipFile = `${opts.slip.slipNo}.pdf`;
+    const up = await uploadMedia({ filename: slipFile, mime: "application/pdf", bytes: opts.slip.pdfBytes }).catch(() => ({
+      ok: false as const,
+      id: undefined,
+    }));
+    if (up.ok && up.id) {
+      slipMedia = {
+        mediaId: up.id,
+        filename: slipFile,
+        mime: "application/pdf",
+        caption:
+          `Hello ${p.full_name}! ✅\n\n` +
+          `Your online consultation with *Dr. Sharmistha Bhattacharyya* is confirmed.\n\n` +
+          `🩺 *Procedure:* ${a.service}\n` +
+          `📅 *Date:* ${d}\n` +
+          `⏰ *Time:* ${t} IST\n` +
+          `🔖 *Reference:* ${a.ref}\n` +
+          `💻 *Google Meet:* ${meet(a)}\n\n` +
+          `Please join 5 minutes early. Call us at ${site.phone} for any queries.\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
+      };
+    }
+  }
+
+  // WhatsApp — booking confirmation (v4 attaches Consultation Slip PDF + buttons; falls back cleanly to approved v1)
   out.push(
-    await wa(c, p.phone, "booking_confirmation", [p.full_name, a.service, d, t, meet(a)], {
+    await wa(c, p.phone, "booking_confirmation", [p.full_name, a.service, d, t, a.ref, meet(a)], {
+      legacyParams: [p.full_name, a.service, d, t, meet(a)],
+      legacySupportsMedia: false,
+      mediaHeader: slipMedia,
+      fallbackMedia: slipMedia,
       fallbackText:
-        `Hello ${p.full_name}, your online consultation for ${a.service} with Dr. Sharmistha Bhattacharyya is confirmed for ${d} at ${t} (IST).` +
-        `${a.meet_link ? `\nGoogle Meet: ${a.meet_link}` : ""}`,
+        `Hello ${p.full_name}! ✅\n\n` +
+        `Your online consultation with *Dr. Sharmistha Bhattacharyya* is confirmed.\n\n` +
+        `🩺 *Procedure:* ${a.service}\n` +
+        `📅 *Date:* ${d}\n` +
+        `⏰ *Time:* ${t} IST\n` +
+        `🔖 *Reference:* ${a.ref}\n` +
+        `💻 *Google Meet:* ${meet(a)}\n\n` +
+        `Please join 5 minutes early with any prior reports or photos. Call us at ${site.phone} for any queries.\n\n` +
+        `— *Dr. Sharmistha Bhattacharyya Clinic*`,
     }),
   );
 
@@ -100,7 +145,13 @@ export async function notifyBookingConfirmed(
           mediaId: up.id,
           filename,
           mime: "application/pdf",
-          caption: `Hello ${p.full_name}, thank you for your payment of Rs. ${inv.amountInr}. Please find your receipt (${inv.invoiceNo}) attached.`,
+          caption:
+            `Hello ${p.full_name}! 💳\n\n` +
+            `Thank you — we have received your payment.\n\n` +
+            `💰 *Amount Paid:* Rs. ${inv.amountInr}\n` +
+            `🧾 *Receipt No.:* ${inv.invoiceNo}\n\n` +
+            `Your official *Payment Receipt (PDF)* is attached above.\n\n` +
+            `— *Dr. Sharmistha Bhattacharyya Clinic*`,
         };
       }
     }
@@ -109,12 +160,18 @@ export async function notifyBookingConfirmed(
         buttonToken: token,
         mediaHeader: uploaded,
         fallbackMedia: uploaded,
-        fallbackText: `Hello ${p.full_name}, we have received Rs. ${inv.amountInr}. Your receipt (${inv.invoiceNo}): ${site.url}/d/${token}`,
+        fallbackText:
+          `Hello ${p.full_name}! 💳\n\n` +
+          `Thank you — we have received your payment.\n\n` +
+          `💰 *Amount Paid:* Rs. ${inv.amountInr}\n` +
+          `🧾 *Receipt No.:* ${inv.invoiceNo}\n` +
+          `📄 *Receipt PDF:* ${site.url}/d/${token}\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
       }),
     );
   }
 
-  // Email — booking confirmation (already attaches Receipt PDF)
+  // Email — booking confirmation (attaches Receipt PDF when paid, otherwise Consultation Slip PDF!)
   if (p.email) {
     const receiptUrl = inv ? `${site.url}/d/${await docToken(inv.docId)}` : undefined;
     const r = await EmailService.sendBookingConfirmation({
@@ -129,7 +186,11 @@ export async function notifyBookingConfirmed(
       receiptNo: inv?.invoiceNo ?? null,
       amountInr: inv?.amountInr ?? null,
       feePendingInr: inv ? null : (opts?.feePendingInr ?? null),
-      pdfBase64: inv?.pdfBytes ? inv.pdfBytes.toString("base64") : undefined,
+      pdfBase64: inv?.pdfBytes
+        ? inv.pdfBytes.toString("base64")
+        : opts?.slip?.pdfBytes
+          ? opts.slip.pdfBytes.toString("base64")
+          : undefined,
     }).catch((e): Sent => ({ ok: false, error: String(e) }));
     await logEmail(c, p.email, "booking_confirmation", r);
     out.push(r);
@@ -158,7 +219,7 @@ export async function notifyDocument(
     fileBytes = await getDocumentBytes(doc.storage_key).catch(() => null);
   }
 
-  // Upload file to Meta Media API so WhatsApp sends the real PDF/image instead of exposing a link
+  // Upload file to Meta Media API so WhatsApp sends the real PDF/image directly as attachment
   let waMedia: WaMediaAttachment | undefined;
   if (whatsappConfigured() && fileBytes && isWaSupportedMedia(mime)) {
     const up = await uploadMedia({ filename, mime, bytes: fileBytes }).catch(() => ({
@@ -170,7 +231,9 @@ export async function notifyDocument(
         mediaId: up.id,
         filename,
         mime,
-        caption: `Hello ${p.full_name}, please find your ${docWord} from Dr. Sharmistha Bhattacharyya's clinic attached.`,
+        caption: isReport
+          ? `Hello ${p.full_name}! 📋\n\nYour clinical report from *Dr. Sharmistha Bhattacharyya's Clinic* is attached above.\n\nPlease save it for your records and reply here anytime with questions.\n\n— *Dr. Sharmistha Bhattacharyya Clinic*`
+          : `Hello ${p.full_name}! 📄\n\nYour prescription & care summary from *Dr. Sharmistha Bhattacharyya* is attached above.\n\nPlease follow the schedule and home-care guidance carefully. Call us at ${site.phone} for any queries.\n\n— *Dr. Sharmistha Bhattacharyya Clinic*`,
       };
     }
   }
@@ -180,7 +243,11 @@ export async function notifyDocument(
       buttonToken: token,
       mediaHeader: waMedia,
       fallbackMedia: waMedia,
-      fallbackText: `Hello ${p.full_name}, your ${docWord} from Dr. Sharmistha Bhattacharyya's clinic is ready.\n\nDownload securely (valid 30 days): ${url}`,
+      fallbackText:
+        `Hello ${p.full_name}! ${isReport ? "📋" : "📄"}\n\n` +
+        `Your *${docWord}* from *Dr. Sharmistha Bhattacharyya's Clinic* is ready.\n\n` +
+        `📥 *Secure PDF (valid 30 days):* ${url}\n\n` +
+        `— *Dr. Sharmistha Bhattacharyya Clinic*`,
     }),
   ];
 
@@ -213,8 +280,13 @@ export async function notifyChange(kind: Change, a: A, p: P) {
     results.push(
       await wa(c, p.phone, "appointment_rescheduled", [p.full_name, d, t, meet(a)], {
         fallbackText:
-          `Hello ${p.full_name}, your consultation with Dr. Sharmistha Bhattacharyya has been moved to ${d} at ${t} (IST).` +
-          `${a.meet_link ? `\nGoogle Meet: ${a.meet_link}` : ""}`,
+          `Hello ${p.full_name}! 🔄\n\n` +
+          `Your consultation with *Dr. Sharmistha Bhattacharyya* has been rescheduled.\n\n` +
+          `📅 *New Date:* ${d}\n` +
+          `⏰ *New Time:* ${t} IST\n` +
+          `💻 *Google Meet:* ${meet(a)}\n\n` +
+          `Please join 5 minutes early. Call us at ${site.phone} for any queries.\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
       }),
     );
     if (p.email) {
@@ -226,7 +298,12 @@ export async function notifyChange(kind: Change, a: A, p: P) {
   } else if (kind === "cancelled") {
     results.push(
       await wa(c, p.phone, "appointment_cancelled", [p.full_name, d], {
-        fallbackText: `Hello ${p.full_name}, your consultation scheduled for ${d} has been cancelled. Please message us here or call ${site.phone} to book a new time.`,
+        fallbackText:
+          `Hello ${p.full_name},\n\n` +
+          `Your consultation scheduled for *${d}* with *Dr. Sharmistha Bhattacharyya* has been cancelled.\n\n` +
+          `Tap here to book a fresh slot anytime: ${site.url}/book-consultation\n\n` +
+          `Or call us at ${site.phone}.\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
       }),
     );
     if (p.email) {
@@ -239,8 +316,13 @@ export async function notifyChange(kind: Change, a: A, p: P) {
     results.push(
       await wa(c, p.phone, "appointment_reminder", [p.full_name, d, t, meet(a)], {
         fallbackText:
-          `Hello ${p.full_name}, friendly reminder for your consultation with Dr. Sharmistha Bhattacharyya on ${d} at ${t} (IST).` +
-          `${a.meet_link ? `\nGoogle Meet: ${a.meet_link}` : ""}`,
+          `Hello ${p.full_name}! ⏰\n\n` +
+          `Friendly reminder for your upcoming consultation with *Dr. Sharmistha Bhattacharyya*.\n\n` +
+          `📅 *Date:* ${d}\n` +
+          `⏰ *Time:* ${t} IST\n` +
+          `💻 *Google Meet:* ${meet(a)}\n\n` +
+          `Please keep prior reports, medicines list, and questions ready.\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
       }),
     );
     if (p.email) {
@@ -255,7 +337,11 @@ export async function notifyChange(kind: Change, a: A, p: P) {
   } else if (kind === "followup") {
     results.push(
       await wa(c, p.phone, "followup_checkin", [p.full_name], {
-        fallbackText: `Hello ${p.full_name}, thank you for consulting with Dr. Sharmistha Bhattacharyya. Reply here or call ${site.phone} if you have any questions about your plan.`,
+        fallbackText:
+          `Hello ${p.full_name}! 💙\n\n` +
+          `Thank you for consulting with *Dr. Sharmistha Bhattacharyya*.\n\n` +
+          `If you have any questions about your personalised plan, investigations, or next steps, simply reply here or call us at ${site.phone}.\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
       }),
     );
     if (p.email) {

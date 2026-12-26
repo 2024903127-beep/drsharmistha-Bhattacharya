@@ -2,16 +2,16 @@ import "server-only";
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { createElement as h } from "react";
 
-// Brand colours (Dr. Sharmistha — luxury, forest + gold)
-const FOREST   = "#16263b";   // Deep forest green (primary)
-const FOREST_D = "#0f2d24";   // Darker forest for headings
-const FOREST_L = "#f0f7f4";   // Soft green tint
-const GOLD     = "#c6a97a";   // Accent gold
+// Brand colours (Dr. Sharmistha — Midnight Navy & Champagne)
+const FOREST   = "#16263b";   // Midnight Navy (primary)
+const FOREST_D = "#0e1a2b";   // Deep Midnight for headings
+const FOREST_L = "#eef1f5";   // Soft navy-porcelain tint
+const GOLD     = "#c6a97a";   // Champagne gold accent
 const INK_900  = "#0f172a";   // Near-black body
 const INK_700  = "#334155";   // Slate body
 const INK_500  = "#64748b";   // Muted labels
 const INK_300  = "#cbd5e1";   // Light borders
-const INK_100  = "#f8fafc";   // Card bg
+const INK_100  = "#f9f6f0";   // Soft cream card bg
 const GREEN_BG  = "#ecfdf5";
 const GREEN_TXT = "#047857";
 
@@ -30,7 +30,7 @@ const s = StyleSheet.create({
 
   // Cards
   card:        { backgroundColor: INK_100, borderWidth: 1, borderColor: INK_300, borderRadius: 8, padding: 10, marginBottom: 10 },
-  cardHL:      { backgroundColor: FOREST_L, borderWidth: 1, borderColor: "#99f6e4", borderRadius: 8, padding: 10, marginBottom: 10 },
+  cardHL:      { backgroundColor: FOREST_L, borderWidth: 1, borderColor: GOLD, borderRadius: 8, padding: 10, marginBottom: 10 },
   cardTitle:   { fontSize: 8.5, fontFamily: "Helvetica-Bold", color: FOREST_D, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6, borderBottomWidth: 1, borderBottomColor: INK_300, paddingBottom: 3 },
 
   // Grid

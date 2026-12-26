@@ -22,68 +22,79 @@ export type WaTemplateSlot = {
     | "followup_checkin";
   envVar: string;
   defaultName: string;
+  legacyName: string;
   trigger: string;
   paramLabels: string[];
   hasUrlButton?: boolean;
+  hasDocumentHeader?: boolean;
 };
 
 export const WHATSAPP_TEMPLATE_SLOTS: readonly WaTemplateSlot[] = [
   {
     key: "booking_confirmation",
     envVar: "WHATSAPP_TEMPLATE_BOOKING_CONFIRMATION",
-    defaultName: "booking_confirmation",
-    trigger: "Payment confirmed (with Meet link)",
-    paramLabels: ["Patient name", "Service", "Date", "Time", "Meet link"],
+    defaultName: "booking_confirmation_v4",
+    legacyName: "booking_confirmation",
+    trigger: "Booking confirmed (with Meet link & Consultation Slip PDF)",
+    paramLabels: ["Patient name", "Service", "Date", "Time", "Booking ref", "Meet link"],
+    hasDocumentHeader: true,
   },
   {
     key: "payment_receipt",
     envVar: "WHATSAPP_TEMPLATE_PAYMENT_RECEIPT",
-    defaultName: "payment_receipt",
-    trigger: "Payment confirmed (receipt attachment)",
+    defaultName: "payment_receipt_v4",
+    legacyName: "payment_receipt",
+    trigger: "Payment confirmed (receipt PDF attachment)",
     paramLabels: ["Patient name", "Amount (INR)", "Receipt no."],
-    hasUrlButton: true,
+    hasDocumentHeader: true,
   },
   {
     key: "appointment_reminder",
     envVar: "WHATSAPP_TEMPLATE_REMINDER",
-    defaultName: "appointment_reminder",
+    defaultName: "appointment_reminder_v4",
+    legacyName: "appointment_reminder",
     trigger: "24 hours and 1 hour before consultation",
     paramLabels: ["Patient name", "Date", "Time", "Meet link"],
   },
   {
     key: "appointment_rescheduled",
     envVar: "WHATSAPP_TEMPLATE_RESCHEDULED",
-    defaultName: "appointment_rescheduled",
+    defaultName: "appointment_rescheduled_v4",
+    legacyName: "appointment_rescheduled",
     trigger: "Appointment rescheduled",
     paramLabels: ["Patient name", "New date", "New time", "Meet link"],
   },
   {
     key: "appointment_cancelled",
     envVar: "WHATSAPP_TEMPLATE_CANCELLED",
-    defaultName: "appointment_cancelled",
+    defaultName: "appointment_cancelled_v4",
+    legacyName: "appointment_cancelled",
     trigger: "Appointment cancelled",
     paramLabels: ["Patient name", "Original date"],
   },
   {
     key: "prescription_ready",
     envVar: "WHATSAPP_TEMPLATE_PRESCRIPTION_READY",
-    defaultName: "prescription_ready",
-    trigger: "Prescription sent by staff",
+    defaultName: "prescription_ready_v4",
+    legacyName: "prescription_ready",
+    trigger: "Prescription / combined visit PDF sent by staff",
     paramLabels: ["Patient name"],
-    hasUrlButton: true,
+    hasDocumentHeader: true,
   },
   {
     key: "report_ready",
     envVar: "WHATSAPP_TEMPLATE_REPORT_READY",
-    defaultName: "report_ready",
-    trigger: "Report sent by staff",
+    defaultName: "report_ready_v4",
+    legacyName: "report_ready",
+    trigger: "Clinical report PDF sent by staff",
     paramLabels: ["Patient name"],
-    hasUrlButton: true,
+    hasDocumentHeader: true,
   },
   {
     key: "followup_checkin",
     envVar: "WHATSAPP_TEMPLATE_FOLLOWUP",
-    defaultName: "followup_checkin",
+    defaultName: "followup_checkin_v4",
+    legacyName: "followup_checkin",
     trigger: "2 hours after consultation completed",
     paramLabels: ["Patient name"],
   },
@@ -257,37 +268,42 @@ function buildTemplateComponents(o: {
   return components;
 }
 
-// Template sender (Media-header aware + direct PDF/polite fallback)
+// Template sender (v4 rich template primary -> approved v1 legacy fallback -> direct PDF / interactive fallback)
 export async function sendTemplate(o: {
   to: string;
   name: string;
   params: string[];
+  /** Legacy v1 param list (used automatically while a v4 template is still pending Meta review) */
+  legacyParams?: string[];
+  /** Whether legacy v1 template accepts a Document header */
+  legacySupportsMedia?: boolean;
   /** Dynamic part of URL button (used only if Meta template includes a URL button) */
   buttonToken?: string;
   /** Uploaded media attachment to attach directly in template Header (works 24/7 outside 24h) */
   mediaHeader?: WaMediaAttachment;
   /** Uploaded media attachment to send directly if template rejects (works cleanly inside 24h) */
   fallbackMedia?: WaMediaAttachment;
-  /** Polite fallback wording if template fails and no media fallback applies */
+  /** Rich fallback wording (emojis + spacing) if template fails */
   fallbackText?: string;
   /** Optional Meta language code override (defaults to WHATSAPP_LANG or "en") */
   language?: string;
   /** Set false to disallow fallback when template fails */
   allowFallback?: boolean;
 }): Promise<Sent> {
+  const slot = WHATSAPP_TEMPLATE_SLOTS.find((s) => s.key === o.name);
   const templateUsed = resolveTemplateName(o.name);
 
-  const sendAttempt = (lang: string, components: object[]) =>
+  const sendAttempt = (tplName: string, lang: string, components: object[]) =>
     _send(o.to, {
       type: "template",
       template: {
-        name: templateUsed,
+        name: tplName,
         language: { code: lang },
         ...(components.length > 0 ? { components } : {}),
       },
     });
 
-  // Prefer attaching PDF in header directly; fall back to button-URL layout if user's template uses a URL button instead of media header.
+  // Prefer attaching PDF in header directly; fall back to button-URL layout if template uses URL button instead.
   const primaryComponents = buildTemplateComponents({
     params: o.params,
     buttonToken: o.mediaHeader ? undefined : o.buttonToken,
@@ -295,12 +311,12 @@ export async function sendTemplate(o: {
   });
 
   let languageUsed = o.language?.trim() || defaultWaLang();
-  let r = await sendAttempt(languageUsed, primaryComponents);
+  let r = await sendAttempt(templateUsed, languageUsed, primaryComponents);
 
   if (!r.ok && !o.language?.trim() && isTranslationError(r)) {
     const alt = alternateEnglishCode(languageUsed);
     if (alt) {
-      const retry = await sendAttempt(alt, primaryComponents);
+      const retry = await sendAttempt(templateUsed, alt, primaryComponents);
       if (retry.ok) {
         r = retry;
         languageUsed = alt;
@@ -314,7 +330,7 @@ export async function sendTemplate(o: {
       params: o.params,
       buttonToken: o.buttonToken,
     });
-    const retryBtn = await sendAttempt(languageUsed, urlBtnComponents);
+    const retryBtn = await sendAttempt(templateUsed, languageUsed, urlBtnComponents);
     if (retryBtn.ok) r = retryBtn;
   }
 
@@ -324,6 +340,19 @@ export async function sendTemplate(o: {
 
   if (r.skipped) {
     return { ok: false, skipped: true, error: r.error, templateUsed, languageUsed };
+  }
+
+  // Zero-downtime fallback: if v4 template is still pending Meta review, send the approved v1 template
+  if (slot && templateUsed !== slot.legacyName && (isTranslationError(r) || isParamMismatchError(r) || r.code === 132005 || /does not exist|not approved|paused/i.test(r.error ?? ""))) {
+    const useLegacyMedia = o.legacySupportsMedia !== false && Boolean(o.mediaHeader) && slot.legacyName !== "booking_confirmation";
+    const legacyComps = buildTemplateComponents({
+      params: o.legacyParams ?? o.params,
+      mediaHeader: useLegacyMedia ? o.mediaHeader : undefined,
+    });
+    const lr = await sendAttempt(slot.legacyName, "en", legacyComps);
+    if (lr.ok) {
+      return { ok: true, id: lr.id, via: "template", templateUsed: slot.legacyName, languageUsed: "en" };
+    }
   }
 
   const tplErr = `Template "${templateUsed}" (${languageUsed}) rejected: ${r.error ?? "Unknown Meta error"}`;
@@ -348,12 +377,12 @@ export async function sendTemplate(o: {
     }
   }
 
-  // 2. Clean polite plain-text fallback
+  // 2. Clean formatted fallback message
   const fallback =
     o.fallbackText?.trim() ||
     (o.params.length
-      ? `Hello from Dr. Sharmistha Bhattacharyya's Clinic:\n${o.params.join(" · ")}${o.buttonToken ? `\n\nDocument link: https://drsharmisthabhattacharyya.com/d/${o.buttonToken}` : ""}`
-      : "Update from Dr. Sharmistha Bhattacharyya's clinic.");
+      ? `Hello from *Dr. Sharmistha Bhattacharyya's Clinic* ✨\n\n${o.params.join(" · ")}${o.buttonToken ? `\n\n📄 Secure Link: https://www.drsharmisthabhattacharyya.com/d/${o.buttonToken}` : ""}`
+      : "Update from *Dr. Sharmistha Bhattacharyya's Clinic*.");
 
   const fb = await sendTextMessage(o.to, fallback);
 
@@ -381,7 +410,85 @@ export async function sendTextMessage(to: string, text: string): Promise<Sent> {
   const r = await _send(to, {
     recipient_type: "individual",
     type: "text",
-    text: { body: text },
+    text: { preview_url: true, body: text },
   });
   return { ...r, via: "text" };
+}
+
+/** Interactive quick-reply buttons (up to 3 buttons, optional Document header — works inside 24h window). */
+export async function sendInteractiveButtons(
+  to: string,
+  o: {
+    body: string;
+    footer?: string;
+    buttons: { id: string; title: string }[];
+    headerText?: string;
+    headerMedia?: WaMediaAttachment;
+  },
+): Promise<Sent> {
+  const header = o.headerMedia
+    ? isWaImageMime(o.headerMedia.mime)
+      ? { type: "image", image: { id: o.headerMedia.mediaId } }
+      : { type: "document", document: { id: o.headerMedia.mediaId, filename: safeWaFilename(o.headerMedia.filename) } }
+    : o.headerText
+      ? { type: "text", text: o.headerText.slice(0, 60) }
+      : undefined;
+
+  const r = await _send(to, {
+    recipient_type: "individual",
+    type: "interactive",
+    interactive: {
+      type: "button",
+      ...(header ? { header } : {}),
+      body: { text: o.body.slice(0, 1024) },
+      ...(o.footer ? { footer: { text: o.footer.slice(0, 60) } } : {}),
+      action: {
+        buttons: o.buttons.slice(0, 3).map((b) => ({
+          type: "reply",
+          reply: { id: b.id.slice(0, 256), title: b.title.slice(0, 20) },
+        })),
+      },
+    },
+  });
+  return { ...r, via: "media_fallback" };
+}
+
+/** Interactive CTA URL button message (tap-to-open website / Meet link — works inside 24h window). */
+export async function sendCtaUrlMessage(
+  to: string,
+  o: {
+    body: string;
+    footer?: string;
+    buttonText: string;
+    url: string;
+    headerText?: string;
+    headerMedia?: WaMediaAttachment;
+  },
+): Promise<Sent> {
+  const header = o.headerMedia
+    ? isWaImageMime(o.headerMedia.mime)
+      ? { type: "image", image: { id: o.headerMedia.mediaId } }
+      : { type: "document", document: { id: o.headerMedia.mediaId, filename: safeWaFilename(o.headerMedia.filename) } }
+    : o.headerText
+      ? { type: "text", text: o.headerText.slice(0, 60) }
+      : undefined;
+
+  const r = await _send(to, {
+    recipient_type: "individual",
+    type: "interactive",
+    interactive: {
+      type: "cta_url",
+      ...(header ? { header } : {}),
+      body: { text: o.body.slice(0, 1024) },
+      ...(o.footer ? { footer: { text: o.footer.slice(0, 60) } } : {}),
+      action: {
+        name: "cta_url",
+        parameters: {
+          display_text: o.buttonText.slice(0, 20),
+          url: o.url,
+        },
+      },
+    },
+  });
+  return { ...r, via: "media_fallback" };
 }

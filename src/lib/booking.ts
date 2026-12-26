@@ -7,6 +7,7 @@ import { normalizePhone } from "./phone";
 import { audit } from "./audit";
 import { saveDocument } from "./documents";
 import { buildInvoicePdf } from "./invoice";
+import { renderConsultationSlipPdf } from "./pdf";
 import { notifyBookingConfirmed, notifyChange, notifyClinic, type A, type P } from "./notify";
 import { createMeetEvent, deleteEvent, freeBusy, googleConfigured, moveEvent } from "./integrations/google";
 import type { BookingInput } from "./validation";
@@ -119,8 +120,39 @@ async function afterConfirm(a: any, p: P, pay: any | null) {
       inv = { docId: doc.id, invoiceNo, amountInr, pdfBytes: pdf };
     } catch (e) { await audit(null, "invoice_failed", "payment", pay.id, { error: String(e) }); }
   }
+  let slip: { docId: string; slipNo: string; pdfBytes: Buffer } | null = null;
+  try {
+    const slipNo = `SLIP-${a.ref.replace(/^BK-/, "")}`;
+    const slipPdf = await renderConsultationSlipPdf({
+      slipNo,
+      date: fmtDateLong(new Date()),
+      patientName: p.full_name,
+      phone: p.phone,
+      email: p.email ?? null,
+      service: a.service,
+      slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`,
+      meetLink: meetLink ?? null,
+      ref: a.ref,
+    });
+    const slipDoc = await saveDocument({
+      patientId: p.id,
+      appointmentId: a.id,
+      kind: "report",
+      filename: `${slipNo}.pdf`,
+      mime: "application/pdf",
+      bytes: slipPdf,
+    });
+    slip = { docId: slipDoc.id, slipNo, pdfBytes: slipPdf };
+  } catch (e) {
+    await audit(null, "consultation_slip_failed", "appointment", a.id, { error: String(e) });
+  }
   const feeInr = Math.round((a.fee_paise ?? 0) / 100);
-  await notifyBookingConfirmed({ ...a, meet_link: meetLink }, p, inv, pay ? undefined : { feePendingInr: feeInr });
+  await notifyBookingConfirmed(
+    { ...a, meet_link: meetLink },
+    p,
+    inv,
+    pay ? { slip } : { feePendingInr: feeInr, slip },
+  );
   await notifyClinic(
     pay ? `New booking ${a.ref}` : `New booking ${a.ref} (fee payment pending)`,
     `<p><b>${p.full_name}</b> (${p.phone}) booked an online consultation for <b>${a.service}</b> on ${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)}.</p>${pay ? "" : `<p><b>Consultation fee applicable:</b> Rs. ${feeInr.toLocaleString("en-IN")} (collect directly via UPI / clinic desk — online payment gateway not active yet).</p>`}`,
