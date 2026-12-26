@@ -4,7 +4,6 @@ import { buildMeta, faqLd, physicianLd, howToLd, breadcrumbLd } from "@/lib/seo"
 import { site, pillars, journey, testimonials, reels } from "@/lib/site";
 import { categories, byCategory, faq, articles, slugify } from "@/lib/content";
 import { SafeImage } from "@/components/site/SafeImage";
-import { Tilt } from "@/components/site/Tilt";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Faq } from "@/components/site/Faq";
 import { CtaBand } from "@/components/site/CtaBand";
@@ -96,119 +95,77 @@ export default function Home() {
         ),
       ]} />
 
-      {/* ══════════════════════════════════════════
-          HERO
-      ══════════════════════════════════════════ */}
-      <section className="relative w-full overflow-hidden bg-forest-deep text-ivory">
-        {/* Background image */}
-        <div className="absolute inset-0 w-full h-full">
-          <SafeImage
-            src="/assets/hero-bg-ai.jpg"
-            alt=""
-            priority
-            sizes="100vw"
-            className="object-cover object-center opacity-25"
-            fallback="none"
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-forest-deep/95 via-forest-deep/85 to-forest/60" />
-          <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/70 via-transparent to-transparent" />
-          {/* Contained glow — clipped by overflow-hidden on section */}
-          <div
-            className="absolute top-0 right-0 h-96 w-96 opacity-10 pointer-events-none"
-            style={{ background: "radial-gradient(circle at 100% 0%, #b99a65 0%, transparent 70%)" }}
-          />
-        </div>
+      {/* Editorial centered hero with frameless doctor cutout portrait */}
+      <section className="hero-editorial relative w-full overflow-hidden text-ink">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/45 to-transparent"
+        />
 
-        {/* Top gold rule */}
-        <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent" />
+        <div className="relative wrap flex flex-col items-center px-5 pt-10 text-center sm:pt-14 lg:pt-16">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-forest/80 sm:text-xs">
+            MCh · AIIMS New Delhi · Plastic &amp; Aesthetic Surgery
+          </p>
 
-        {/* MOBILE layout (< md) */}
-        <div className="relative md:hidden px-5 pt-10 pb-6">
-          <div className="flex flex-col items-center text-center">
-            <div className="lux-label mb-5 justify-center text-gold/80">MCh · AIIMS · 10+ Years</div>
+          <h1 className="h-display mt-5 max-w-4xl text-[2.35rem] leading-[1.06] text-ink sm:text-[3.45rem] lg:text-[4.65rem]">
+            Precision Plastic Surgery.
+            <br />
+            <span className="text-forest">Crafted with Restraint.</span>
+          </h1>
 
-            {/* Doctor photo — mobile, contained width */}
-            <div className="relative mb-7 w-36 h-48 overflow-hidden rounded-sm shadow-2xl ring-1 ring-gold/20 flex-shrink-0">
-              <SafeImage src="/assets/doctor.jpg" alt="Dr. Sharmistha Bhattacharyya" priority sizes="144px" />
-              <div className="absolute inset-0 ring-1 ring-inset ring-gold/15" />
-            </div>
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-stone sm:mt-6 sm:text-base lg:text-[1.08rem]">
+            Detailed 1:1 private consultations across Delhi NCR — Gurgaon, South Delhi &amp; Faridabad — designed for natural, ethnicity-preserving results built to age gracefully.
+          </p>
 
-            <h1 className="h-display text-[2rem] leading-[1.08] text-ivory w-full">
-              Precision plastic surgery,{" "}
-              <span className="gold-text">crafted with restraint.</span>
-            </h1>
-            <p className="mt-4 text-sm leading-relaxed text-ivory/70 max-w-xs">
-              Plastic &amp; aesthetic surgeon across Delhi NCR — serving Gurgaon, South Delhi &amp; Faridabad with AIIMS-trained precision.
-            </p>
-            <div className="mt-6 flex flex-col w-full gap-3">
-              <Link href="/book-consultation" className="btn btn-gold w-full justify-center">
-                Book online consultation
-              </Link>
-              <Link href="/services" className="btn btn-line-light w-full justify-center">
-                Explore procedures
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* TABLET + DESKTOP layout (≥ md) */}
-        <div className="relative hidden md:grid md:grid-cols-2 lg:grid-cols-[1.15fr_.85fr] md:items-center md:gap-10 lg:gap-14 md:py-24 lg:py-32 wrap">
-          <div>
-            <div className="lux-label mb-7 text-gold/80">MCh · AIIMS New Delhi · 10+ Years Experience</div>
-            <h1 className="h-display text-[3rem] leading-[1.06] lg:text-[4.5rem] xl:text-[5rem] text-ivory">
-              Precision plastic surgery,{" "}
-              <span className="gold-text">crafted with restraint.</span>
-            </h1>
-            <p className="mt-6 max-w-lg text-base lg:text-lg leading-relaxed text-ivory/72">
-              Dr. Sharmistha Bhattacharyya offers detailed 1:1 private consultations with tailor-made surgical plans — targeting natural results that preserve your ethnicity, designed not just for today but for how your anatomy evolves over the years ahead.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link href="/book-consultation" className="btn btn-gold">Book online consultation</Link>
-              <Link href="/services" className="btn btn-line-light">Explore procedures</Link>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-5">
-              {["Hospital-grade safety", "One surgeon throughout", "Ethnicity-preserving results"].map((t) => (
-                <span key={t} className="flex items-center gap-2 text-sm text-ivory/55">
-                  <span className="size-1.5 rounded-full bg-gold flex-shrink-0" />{t}
-                </span>
-              ))}
-            </div>
+          <div className="mt-7 flex w-full max-w-md flex-row items-center justify-center gap-3 sm:mt-8 sm:w-auto sm:max-w-none sm:gap-4">
+            <Link
+              href="/book-consultation"
+              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-sm bg-forest px-4 text-xs font-semibold tracking-wide text-ivory shadow-[0_8px_24px_rgba(23,61,50,0.18)] transition-all hover:-translate-y-0.5 hover:bg-forest-deep sm:flex-none sm:px-7 sm:text-sm"
+            >
+              Book a Consultation
+            </Link>
+            <Link
+              href="/about-dr-sharmistha"
+              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-sm border border-forest/25 bg-white/85 px-4 text-xs font-semibold tracking-wide text-forest shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-forest hover:bg-white sm:flex-none sm:px-7 sm:text-sm"
+            >
+              Meet Dr. Sharmistha
+            </Link>
           </div>
 
-          {/* Doctor portrait — desktop */}
-          <Tilt className="relative mx-auto w-full max-w-[18rem] lg:max-w-[22rem]">
-            <div aria-hidden className="absolute -top-3 -left-3 h-10 w-10 border-t-2 border-l-2 border-gold/50" />
-            <div aria-hidden className="absolute -bottom-3 -right-3 h-10 w-10 border-b-2 border-r-2 border-gold/50" />
-            <div className="relative aspect-[4/5] overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,.55)]">
-              <SafeImage
-                src="/assets/doctor.jpg"
-                alt="Dr. Sharmistha Bhattacharyya, plastic & aesthetic surgeon across Delhi NCR"
-                priority
-                sizes="(min-width:1024px) 352px, 288px"
-                className="object-cover object-top"
-              />
-              <div className="absolute inset-0 ring-1 ring-inset ring-gold/20" />
-            </div>
-            <div className="glass-card absolute -bottom-4 -left-4 px-4 py-3">
-              <div className="font-display text-sm text-gold leading-none">MCh, AIIMS</div>
-              <div className="text-xs text-ivory/50 mt-1">Plastic Surgery · New Delhi</div>
-            </div>
-          </Tilt>
+          {/* Frameless studio cutout portrait emerging cleanly from the bottom glow */}
+          <div className="relative mt-6 flex w-full max-w-[19rem] items-end justify-center sm:mt-8 sm:max-w-[23rem] lg:mt-10 lg:max-w-[26rem]">
+            <Image
+              src="/assets/doctor-cutout.webp"
+              alt="Dr. Sharmistha Bhattacharyya, MCh Plastic Surgery (AIIMS New Delhi)"
+              width={829}
+              height={943}
+              priority
+              sizes="(min-width: 1024px) 416px, (min-width: 640px) 368px, 304px"
+              className="h-auto w-full select-none object-contain object-bottom drop-shadow-[0_18px_38px_rgba(23,61,50,0.14)]"
+            />
+            {/* Soft bottom edge mist so the waist never shows a hard horizontal cut */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-ivory/85 via-ivory/25 to-transparent"
+            />
+          </div>
         </div>
+      </section>
 
-        {/* Stats bar — 2×2 on mobile, 4-col on desktop */}
-        <div className="relative w-full px-4 pb-7 md:pb-10 md:wrap">
-          <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
+      {/* Editorial trust metrics bar */}
+      <section className="relative w-full border-y border-forest/10 bg-white/85 backdrop-blur-sm">
+        <div className="wrap py-5 md:py-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:divide-x md:divide-forest/10">
             {[
-              { value: c.rating,  top: "on Google",    sub: `${c.reviews} verified reviews` },
-              { value: c.years,   top: "years",         sub: "surgical & clinical practice" },
-              { value: "MCh",     top: "AIIMS",         sub: "Plastic Surgery · New Delhi" },
-              { value: "1:1",     top: "private",       sub: "dedicated consultation" },
+              { value: c.rating, top: "on Google", sub: `${c.reviews} verified reviews` },
+              { value: c.years, top: "years", sub: "surgical & clinical practice" },
+              { value: "MCh", top: "AIIMS", sub: "Plastic Surgery · New Delhi" },
+              { value: "1:1", top: "private", sub: "detailed consultation" },
             ].map(({ value, top, sub }) => (
-              <div key={value + top} className="stat-glass rounded-sm px-3 py-4 md:px-5 md:py-5">
-                <div className="font-display text-2xl md:text-3xl text-gold leading-none">{value}</div>
-                <div className="mt-1 text-xs md:text-sm font-medium text-ivory/90">{top}</div>
-                <div className="mt-0.5 text-[10px] md:text-xs text-ivory/40 leading-snug">{sub}</div>
+              <div key={value + top} className="text-center md:px-4">
+                <div className="font-display text-2xl leading-none text-forest md:text-3xl">{value}</div>
+                <div className="mt-1 text-xs font-semibold text-ink md:text-sm">{top}</div>
+                <div className="mt-0.5 text-[11px] leading-snug text-stone">{sub}</div>
               </div>
             ))}
           </div>
