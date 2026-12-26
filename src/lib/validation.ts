@@ -14,6 +14,7 @@ export const bookingSchema = z.object({
   phone,
   email,
   service: z.string().trim().min(2, "Choose a procedure"),
+  consultType: z.enum(["video", "in_person", "international"]).default("video"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Choose a time"),
   message: z.string().max(1000).optional(),

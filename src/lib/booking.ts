@@ -7,6 +7,8 @@ import { normalizePhone } from "./phone";
 import { audit } from "./audit";
 import { saveDocument } from "./documents";
 import { buildInvoicePdf } from "./invoice";
+import { getClinicBankDetails, getClinicPaypalUrl, getClinicUpiId, getPaymentQrDataUrl } from "./payment-qr";
+import { CONSULT_TIERS, resolveApptPaymentInfo, resolveConsultType } from "./payment-tiers";
 import { renderConsultationSlipPdf } from "./pdf";
 import { notifyBookingConfirmed, notifyChange, notifyClinic, type A, type P } from "./notify";
 import { createMeetEvent, deleteEvent, freeBusy, googleConfigured, moveEvent } from "./integrations/google";
@@ -50,23 +52,32 @@ export async function availableSlots(date: string, leadMinutes = 30): Promise<st
 async function upsertPatientAndInsertAppt(
   b: BookingInput & { phone: string },
   feePaise: number,
-  mode: "held" | "confirmed",
+  status: "held" | "confirmed",
 ) {
   const { data: patient, error: pe } = await db().from("patients")
     .upsert({ full_name: b.name, phone: normalizePhone(b.phone), ...(b.email ? { email: b.email } : {}) }, { onConflict: "phone" }).select().single();
   if (pe) throw pe;
   await expireHolds();
+  const consultType = resolveConsultType(b.consultType);
+  const tier = CONSULT_TIERS[consultType];
   const start = slotStart(b.date, b.time), ref = `BK-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const isConfirmed = mode === "confirmed";
+  const isConfirmed = status === "confirmed";
+  const mergedAttr = {
+    ...(b.attribution ?? {}),
+    consult_type: consultType,
+    fee_currency: tier.currency,
+    fee_amount: String(tier.amount),
+    fee_display: tier.display,
+  };
   const { data: appt, error } = await db().from("appointments").insert({
-    ref, patient_id: patient.id, service: b.service, mode: "online",
+    ref, patient_id: patient.id, service: b.service, mode: tier.mode,
     starts_at: start.toISOString(), ends_at: new Date(start.getTime() + slotDurationMs(b.time)).toISOString(),
-    status: mode,
+    status,
     hold_expires_at: isConfirmed ? null : new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(),
     confirmed_at: isConfirmed ? new Date().toISOString() : null,
     reminded_24h: isConfirmed ? start.getTime() - Date.now() < 24 * 3600e3 : false,
     reminded_1h: isConfirmed ? start.getTime() - Date.now() < 90 * 60e3 : false,
-    fee_paise: feePaise, notes: b.message || null, attribution: b.attribution ?? {},
+    fee_paise: feePaise, notes: b.message || null, attribution: mergedAttr,
   }).select().single();
   if (error) return { taken: error.code === "23505", error };
   return { appt, patient };
@@ -110,30 +121,64 @@ export async function confirmPayment(o: { orderId: string; paymentId: string; me
 }
 
 async function afterConfirm(a: any, p: P, pay: any | null) {
-  let meetLink: string | null = a.meet_link;
+  const payInfo = resolveApptPaymentInfo(a.fee_paise, a.attribution, a.mode);
+  const bankDetails = getClinicBankDetails();
+  const upiId = getClinicUpiId();
+  const paypalUrl = getClinicPaypalUrl();
+  const includeMeet = !payInfo.isInPerson;
+
+  let meetLink: string | null = includeMeet ? a.meet_link : null;
   if (googleConfigured()) {
     try {
-      const ev = await createMeetEvent({ summary: `Online consultation: ${p.full_name} (${a.service})`, description: `Booking ${a.ref}\nPhone: ${p.phone}\nProcedure: ${a.service}`, start: new Date(a.starts_at), end: new Date(a.ends_at), attendeeEmail: p.email ?? undefined, requestId: a.id });
-      meetLink = ev.meetLink || null;
+      const ev = await createMeetEvent({
+        summary: `${payInfo.isInPerson ? "In-person visit" : "Online consultation"}: ${p.full_name} (${a.service})`,
+        description: `Booking ${a.ref}\nType: ${payInfo.label}\nFee: ${payInfo.display}\nPhone: ${p.phone}\nProcedure: ${a.service}`,
+        start: new Date(a.starts_at),
+        end: new Date(a.ends_at),
+        attendeeEmail: p.email ?? undefined,
+        requestId: a.id,
+        includeMeet,
+      });
+      meetLink = includeMeet ? (ev.meetLink || null) : null;
       await db().from("appointments").update({ meet_link: meetLink, google_event_id: ev.eventId }).eq("id", a.id);
     } catch (e) {
       await audit(null, "meet_link_failed", "appointment", a.id, { error: String(e) });
-      await notifyClinic(`Meet link failed for ${a.ref}`, `<p>Booking ${a.ref} for ${p.full_name} is confirmed but the Google Meet link could not be created. Please send a link manually.</p>`);
+      await notifyClinic(`Calendar event failed for ${a.ref}`, `<p>Booking ${a.ref} for ${p.full_name} (${payInfo.label}) is confirmed but the Google Calendar${includeMeet ? " / Meet link" : ""} could not be created. Please add it manually.</p>`);
     }
   }
-  let inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null = null;
+  let inv: { docId: string; invoiceNo: string; amountInr: number; currency: "INR" | "USD"; displayAmount: string; pdfBytes?: Buffer } | null = null;
   if (pay) {
     try {
-      const { data: no } = await db().rpc("next_invoice_no"), invoiceNo = String(no), amountInr = Math.round(pay.amount_paise / 100);
-      const pdf = await buildInvoicePdf({ invoiceNo, date: fmtDateLong(new Date()), patient: p.full_name, phone: p.phone, service: a.service, slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`, amountInr, paymentId: pay.rzp_payment_id ?? "", method: pay.method ?? undefined });
+      const { data: no } = await db().rpc("next_invoice_no"), invoiceNo = String(no), amountVal = Math.round(pay.amount_paise / 100);
+      const pdf = await buildInvoicePdf({
+        invoiceNo,
+        date: fmtDateLong(new Date()),
+        patient: p.full_name,
+        phone: p.phone,
+        email: p.email ?? null,
+        service: a.service,
+        serviceLabel: `${payInfo.label} — ${a.service}`,
+        slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`,
+        amountInr: amountVal,
+        currency: payInfo.currency,
+        displayAmount: payInfo.display,
+        paymentId: pay.rzp_payment_id ?? "",
+        method: pay.method ?? undefined,
+      });
       const doc = await saveDocument({ patientId: p.id, appointmentId: a.id, kind: "invoice", filename: `${invoiceNo}.pdf`, mime: "application/pdf", bytes: pdf });
       await db().from("payments").update({ invoice_no: invoiceNo }).eq("id", pay.id);
-      inv = { docId: doc.id, invoiceNo, amountInr, pdfBytes: pdf };
+      inv = { docId: doc.id, invoiceNo, amountInr: amountVal, currency: payInfo.currency, displayAmount: payInfo.display, pdfBytes: pdf };
     } catch (e) { await audit(null, "invoice_failed", "payment", pay.id, { error: String(e) }); }
   }
   let slip: { docId: string; slipNo: string; pdfBytes: Buffer } | null = null;
   try {
     const slipNo = `SLIP-${a.ref.replace(/^BK-/, "")}`;
+    const qrDataUrl = await getPaymentQrDataUrl({
+      consultType: payInfo.consultType,
+      amount: payInfo.amount,
+      currency: payInfo.currency,
+      ref: a.ref,
+    }).catch(() => null);
     const slipPdf = await renderConsultationSlipPdf({
       slipNo,
       date: fmtDateLong(new Date()),
@@ -142,8 +187,17 @@ async function afterConfirm(a: any, p: P, pay: any | null) {
       email: p.email ?? null,
       service: a.service,
       slot: `${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST`,
-      meetLink: meetLink ?? null,
+      meetLink: payInfo.isInPerson ? null : (meetLink ?? null),
       ref: a.ref,
+      mode: payInfo.isInPerson ? "in_person" : "online",
+      consultTypeLabel: payInfo.label,
+      feeDisplay: payInfo.display,
+      currency: payInfo.currency,
+      paymentStatus: pay ? "PAID" : "PENDING",
+      bankDetails: payInfo.isInternational ? null : bankDetails,
+      upiId: payInfo.isInternational ? null : upiId,
+      paypalUrl: payInfo.isInternational ? (paypalUrl || null) : null,
+      qrDataUrl,
     });
     const slipDoc = await saveDocument({
       patientId: p.id,
@@ -157,16 +211,25 @@ async function afterConfirm(a: any, p: P, pay: any | null) {
   } catch (e) {
     await audit(null, "consultation_slip_failed", "appointment", a.id, { error: String(e) });
   }
-  const feeInr = Math.round((a.fee_paise ?? 0) / 100);
   await notifyBookingConfirmed(
-    { ...a, meet_link: meetLink },
+    { ...a, meet_link: meetLink, mode: payInfo.isInPerson ? "in_person" : "online" },
     p,
     inv,
-    pay ? { slip } : { feePendingInr: feeInr, slip },
+    {
+      feePendingInr: pay || payInfo.isInternational ? null : payInfo.amount,
+      feeAmount: payInfo.amount,
+      feeCurrency: payInfo.currency,
+      feeDisplay: payInfo.display,
+      consultTypeLabel: payInfo.label,
+      bankDetails: payInfo.isInternational ? null : bankDetails,
+      upiId: payInfo.isInternational ? null : upiId,
+      paypalUrl: payInfo.isInternational ? (paypalUrl || null) : null,
+      slip,
+    },
   );
   await notifyClinic(
-    pay ? `New booking ${a.ref}` : `New booking ${a.ref} (fee payment pending)`,
-    `<p><b>${p.full_name}</b> (${p.phone}) booked an online consultation for <b>${a.service}</b> on ${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)}.</p>${pay ? "" : `<p><b>Consultation fee applicable:</b> Rs. ${feeInr.toLocaleString("en-IN")} (collect directly via UPI / clinic desk — online payment gateway not active yet).</p>`}`,
+    pay ? `New booking ${a.ref} (${payInfo.display} PAID)` : `New booking ${a.ref} (${payInfo.display} pending)`,
+    `<p><b>${p.full_name}</b> (${p.phone}) booked a <b>${payInfo.label}</b> for <b>${a.service}</b> on ${fmtDateLong(a.starts_at)}, ${fmtTime(a.starts_at)} IST.</p>${pay ? `<p><b>Paid:</b> ${payInfo.display}</p>` : `<p><b>Fee Pending:</b> ${payInfo.display} (${payInfo.isInternational ? "PayPal QR shared" : "HDFC Bank + UPI QR shared"}). Once received, click <b>Mark Paid</b> in the Staff Portal.</p>`}`,
   );
 }
 

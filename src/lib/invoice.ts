@@ -1,13 +1,8 @@
 import "server-only";
 import { renderReceiptPdf, type ReceiptData } from "./pdf";
+import type { CurrencyCode } from "./payment-tiers";
 
-/**
- * Build the payment receipt PDF.
- * Returns a Buffer of the PDF bytes.
- *
- * Uses @react-pdf/renderer for a rich, styled, branded A4 receipt —
- * the same approach as the speech-therapy-system reference project.
- */
+/** Build the official payment receipt PDF (INR or USD). */
 export async function buildInvoicePdf(o: {
   invoiceNo: string;
   date: string;
@@ -15,8 +10,11 @@ export async function buildInvoicePdf(o: {
   phone: string;
   email?: string | null;
   service: string;
+  serviceLabel?: string;
   slot: string;
   amountInr: number;
+  currency?: CurrencyCode;
+  displayAmount?: string;
   paymentId: string;
   method?: string;
 }): Promise<Buffer> {
@@ -27,8 +25,11 @@ export async function buildInvoicePdf(o: {
     phone: o.phone,
     email: o.email,
     service: o.service,
+    serviceLabel: o.serviceLabel,
     slot: o.slot,
     amountInr: o.amountInr,
+    currency: o.currency,
+    displayAmount: o.displayAmount,
     paymentId: o.paymentId,
     method: o.method,
   };

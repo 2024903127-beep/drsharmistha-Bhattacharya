@@ -114,11 +114,13 @@ export async function sendEmail(o: {
 // High-level EmailService (matches speech-therapy pattern)
 export const EmailService = {
 
-  /** Booking confirmed: sent right after payment succeeds. */
+  /** Booking confirmed: sent right after booking / payment succeeds. */
   async sendBookingConfirmation(params: {
     to: string;
     patientName: string;
     service: string;
+    consultTypeLabel?: string | null;
+    isInPerson?: boolean;
     dateLabel: string;   // e.g. "Wednesday, 25 December 2026"
     timeLabel: string;   // e.g. "11:00 AM"
     ref: string;
@@ -126,58 +128,100 @@ export const EmailService = {
     receiptUrl?: string | null;
     receiptNo?: string | null;
     amountInr?: number | null;
+    currency?: "INR" | "USD";
     feePendingInr?: number | null;
+    feeDisplay?: string | null;
+    bankDetails?: { bankName: string; holder: string; accountNo: string; ifsc: string } | null;
+    upiId?: string | null;
+    paypalUrl?: string | null;
     pdfBase64?: string;
+    attachmentName?: string;
   }) {
+    const isUsd = params.currency === "USD";
+    const feeLabel = params.feeDisplay ?? (params.feePendingInr ? `₹${params.feePendingInr.toLocaleString("en-IN")}` : null);
+    const paidAmtText = params.currency === "USD"
+      ? `$${params.amountInr?.toLocaleString("en-US")}.00 USD`
+      : `₹${params.amountInr?.toLocaleString("en-IN")}.00`;
+
+    const payBox = !params.receiptNo && feeLabel ? `
+      <table width="100%" border="0" cellspacing="0" cellpadding="0"
+        style="background-color:#fffbeb;border:1px solid #fcd34d;border-radius:10px;margin:18px 0;padding:16px;">
+        <tr><td style="font-size:13px;font-weight:700;color:#92400e;padding-bottom:6px;">Consultation Fee Payment Details — ${esc(feeLabel)}</td></tr>
+        ${isUsd
+          ? `<tr><td style="font-size:13px;color:#78350f;padding:3px 0;"><strong>Method:</strong> PayPal (scan the PayPal QR inside your attached Consultation Slip PDF)</td></tr>
+             ${params.paypalUrl ? `<tr><td style="font-size:13px;color:#78350f;padding:3px 0;"><strong>PayPal Link:</strong> <a href="${esc(params.paypalUrl)}" style="color:#16263b;font-weight:600;">${esc(params.paypalUrl)}</a></td></tr>` : ""}
+             <tr><td style="font-size:12px;color:#78350f;padding:5px 0 0;">Please add <strong>${esc(params.ref)}</strong> in the payment note and share your confirmation screenshot on WhatsApp (+91 78387 56141).</td></tr>`
+          : `${params.bankDetails ? `
+             <tr><td style="font-size:13px;color:#78350f;padding:2px 0;"><strong>Bank:</strong> ${esc(params.bankDetails.bankName)}</td></tr>
+             <tr><td style="font-size:13px;color:#78350f;padding:2px 0;"><strong>Account Name:</strong> ${esc(params.bankDetails.holder)}</td></tr>
+             <tr><td style="font-size:13px;color:#78350f;padding:2px 0;"><strong>Account No.:</strong> ${esc(params.bankDetails.accountNo)}</td></tr>
+             <tr><td style="font-size:13px;color:#78350f;padding:2px 0;"><strong>IFSC Code:</strong> ${esc(params.bankDetails.ifsc)}</td></tr>` : ""}
+             ${params.upiId ? `<tr><td style="font-size:13px;color:#78350f;padding:2px 0;"><strong>UPI ID:</strong> ${esc(params.upiId)}</td></tr>` : ""}
+             <tr><td style="font-size:12px;color:#78350f;padding:5px 0 0;">Scan the UPI QR code in your attached Consultation Slip PDF or transfer via IMPS / NEFT, and share the screenshot on WhatsApp (+91 78387 56141) to receive your official Paid Receipt.</td></tr>`
+        }
+      </table>` : "";
+
     const content = `
       <p style="margin-top:0;">Dear <strong>${esc(params.patientName)}</strong>,</p>
-      <p>Your online consultation has been confirmed. Here are your details:</p>
+      <p>Your ${params.isInPerson ? "in-person clinic visit" : "online consultation"} has been confirmed. Here are your details:</p>
 
       <table width="100%" border="0" cellspacing="0" cellpadding="0"
         style="background-color:#f0f9f4;border:1px solid #a7f3d0;border-radius:10px;margin:20px 0;padding:16px;">
+        ${params.consultTypeLabel ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Consultation Type:</strong> ${esc(params.consultTypeLabel)}</td></tr>` : ""}
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Service:</strong> ${esc(params.service)}</td></tr>
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Date:</strong> ${esc(params.dateLabel)}</td></tr>
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Time:</strong> ${esc(params.timeLabel)} IST</td></tr>
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Reference:</strong> ${esc(params.ref)}</td></tr>
-        ${params.meetLink ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#16263b;">${params.meetLink}</a></td></tr>` : ""}
-        ${params.receiptNo ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Receipt no.:</strong> ${esc(params.receiptNo)} &nbsp;·&nbsp; ₹${params.amountInr?.toLocaleString("en-IN")}.00</td></tr>` : ""}
-        ${!params.receiptNo && params.feePendingInr ? `<tr><td style="font-size:13px;color:#92400e;padding:5px 0;"><strong>Consultation Fee Applicable:</strong> ₹${params.feePendingInr.toLocaleString("en-IN")} (our clinic desk will coordinate payment prior to your session)</td></tr>` : ""}
+        ${params.isInPerson
+          ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Location:</strong> NABH-Accredited Surgical Centre · Delhi &amp; NCR</td></tr>`
+          : params.meetLink
+            ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#16263b;">${params.meetLink}</a></td></tr>`
+            : ""}
+        ${params.receiptNo ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Receipt no.:</strong> ${esc(params.receiptNo)} &nbsp;·&nbsp; ${esc(paidAmtText)}</td></tr>` : ""}
       </table>
 
-      ${!params.meetLink ? `<p style="font-size:14px;color:#4b5563;"><em>Your Google Meet link will be shared before the consultation.</em></p>` : ""}
-      <p style="font-size:14px;color:#4b5563;">Please join 2–3 minutes early so we can start on time.</p>
+      ${payBox}
+
+      ${!params.isInPerson && !params.meetLink ? `<p style="font-size:14px;color:#4b5563;"><em>Your Google Meet link will be shared before the consultation.</em></p>` : ""}
+      <p style="font-size:14px;color:#4b5563;">${params.isInPerson ? "Please arrive 10 minutes early and carry any prior reports or scans." : "Please join 2–3 minutes early so we can start on time."}</p>
       ${params.receiptUrl ? `<p style="font-size:14px;color:#4b5563;">Your receipt: <a href="${params.receiptUrl}" style="color:#16263b;font-weight:600;">view / download (link valid 30 days)</a></p>` : ""}
     `;
+    const attName = params.attachmentName ?? (params.receiptNo ? `Receipt-${params.receiptNo}.pdf` : `Consultation-Slip-${params.ref}.pdf`);
     const attachments = params.pdfBase64
-      ? [{ name: `Receipt-${params.receiptNo || params.ref}.pdf`, content: params.pdfBase64, type: "application/pdf" }]
+      ? [{ name: attName, content: params.pdfBase64, type: "application/pdf" }]
       : undefined;
     return sendEmail({
       to: params.to, toName: params.patientName,
       subject: `Consultation confirmed — ${params.ref}`,
       html: emailLayout("Your consultation is confirmed", content,
-        params.meetLink ? { label: "Join Google Meet", url: params.meetLink } : undefined),
+        !params.isInPerson && params.meetLink ? { label: "Join Google Meet", url: params.meetLink } : undefined),
       attachments,
     });
   },
 
-  /** Payment receipt with optional PDF attachment. */
+  /** Payment receipt with optional PDF attachment (INR or USD). */
   async sendReceipt(params: {
     to: string;
     patientName: string;
     invoiceNo: string;
     amountInr: number;
+    currency?: "INR" | "USD";
+    displayAmount?: string;
     receiptUrl: string;
     pdfBase64?: string;
   }) {
+    const formatted = params.displayAmount ?? (params.currency === "USD"
+      ? `$${params.amountInr.toLocaleString("en-US")}.00 USD`
+      : `₹${params.amountInr.toLocaleString("en-IN")}.00`);
     const content = `
       <p style="margin-top:0;">Dear <strong>${esc(params.patientName)}</strong>,</p>
       <p>We have received your payment. Thank you!</p>
       <table width="100%" border="0" cellspacing="0" cellpadding="0"
         style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:20px 0;padding:16px;">
         <tr><td style="font-size:13px;color:#374151;padding:5px 0;"><strong>Receipt no.:</strong> ${esc(params.invoiceNo)}</td></tr>
-        <tr><td style="font-size:15px;color:#111827;padding:8px 0 4px;font-weight:700;"><strong>Amount paid:</strong> ₹${params.amountInr.toLocaleString("en-IN")}.00</td></tr>
+        <tr><td style="font-size:15px;color:#111827;padding:8px 0 4px;font-weight:700;"><strong>Amount paid:</strong> ${esc(formatted)}</td></tr>
       </table>
-      <p style="font-size:14px;color:#4b5563;">Your receipt is attached as a PDF and also available via the button below (link valid 30 days).</p>
+      <p style="font-size:14px;color:#4b5563;">Your official Paid Receipt is attached as a PDF and also available via the button below (link valid 30 days).</p>
     `;
     const attachments = params.pdfBase64
       ? [{ name: `Receipt-${params.invoiceNo}.pdf`, content: params.pdfBase64, type: "application/pdf" }]

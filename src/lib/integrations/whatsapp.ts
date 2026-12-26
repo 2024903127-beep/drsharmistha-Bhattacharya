@@ -13,6 +13,7 @@ export type Sent = {
 export type WaTemplateSlot = {
   key:
     | "booking_confirmation"
+    | "payment_instructions"
     | "payment_receipt"
     | "appointment_reminder"
     | "appointment_rescheduled"
@@ -38,6 +39,14 @@ export const WHATSAPP_TEMPLATE_SLOTS: readonly WaTemplateSlot[] = [
     trigger: "Booking confirmed (with Meet link & Consultation Slip PDF)",
     paramLabels: ["Patient name", "Service", "Date", "Time", "Booking ref", "Meet link"],
     hasDocumentHeader: true,
+  },
+  {
+    key: "payment_instructions",
+    envVar: "WHATSAPP_TEMPLATE_PAYMENT_INSTRUCTIONS",
+    defaultName: "payment_instructions_v4",
+    legacyName: "",
+    trigger: "Payment instructions sent right after unpaid booking confirmation",
+    paramLabels: ["Patient name", "Booking ref", "Consultation type", "Fee amount", "Payment details"],
   },
   {
     key: "payment_receipt",
@@ -342,8 +351,8 @@ export async function sendTemplate(o: {
     return { ok: false, skipped: true, error: r.error, templateUsed, languageUsed };
   }
 
-  // Zero-downtime fallback: if v4 template is still pending Meta review, send the approved v1 template
-  if (slot && templateUsed !== slot.legacyName && (isTranslationError(r) || isParamMismatchError(r) || r.code === 132005 || /does not exist|not approved|paused/i.test(r.error ?? ""))) {
+  // Zero-downtime fallback: if v4 template is still pending Meta review, send the approved v1 template (when one exists)
+  if (slot && slot.legacyName && templateUsed !== slot.legacyName && (isTranslationError(r) || isParamMismatchError(r) || r.code === 132005 || /does not exist|not approved|paused/i.test(r.error ?? ""))) {
     const useLegacyMedia = o.legacySupportsMedia !== false && Boolean(o.mediaHeader) && slot.legacyName !== "booking_confirmation";
     const legacyComps = buildTemplateComponents({
       params: o.legacyParams ?? o.params,

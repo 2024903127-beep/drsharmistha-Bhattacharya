@@ -15,7 +15,9 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { slotDurationMs, slotsFor } from "@/lib/slots";
+import { CONSULT_TIERS, CONSULT_TYPE_LIST, type ConsultType, type CurrencyCode } from "@/lib/payment-tiers";
 import { call } from "./Actions";
+import { MarkPaidButton } from "./MarkPaidButton";
 
 export type ScheduleAppt = {
   id: string;
@@ -28,8 +30,14 @@ export type ScheduleAppt = {
   dateKey: string; // YYYY-MM-DD in IST
   timeKey: string; // HH:mm in IST
   mode: string;
+  consultType: ConsultType;
+  consultTypeLabel: string;
   status: string;
   fee: number;
+  currency: CurrencyCode;
+  feeDisplay: string;
+  paid: boolean;
+  paidMethod: string | null;
   meetLink: string | null;
 };
 
@@ -71,12 +79,10 @@ export function ScheduleBoard({
   appts,
   todayKey,
   services,
-  consultFeeInr,
 }: {
   appts: ScheduleAppt[];
   todayKey: string;
   services: string[];
-  consultFeeInr: number;
 }) {
   const router = useRouter();
   const [selDate, setSelDate] = useState(todayKey);
@@ -85,7 +91,14 @@ export function ScheduleBoard({
   const [viewMonth, setViewMonth] = useState(tm - 1); // 0-indexed
 
   const [bookingSlot, setBookingSlot] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", service: "General consultation", message: "" });
+  const [form, setForm] = useState<{
+    name: string;
+    phone: string;
+    email: string;
+    service: string;
+    consultType: ConsultType;
+    message: string;
+  }>({ name: "", phone: "", email: "", service: "General consultation", consultType: "video", message: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [toast, setToast] = useState("");
@@ -132,7 +145,8 @@ export function ScheduleBoard({
   const bookedCount = daySlots.filter((t) => apptBySlot.has(t)).length;
   const availableCount = Math.max(0, daySlots.length - bookedCount);
   const occupancyPct = daySlots.length ? Math.round((bookedCount / daySlots.length) * 100) : 0;
-  const estRevenue = dayAppts.reduce((sum, a) => sum + a.fee, 0);
+  const estInr = dayAppts.filter((a) => a.currency === "INR").reduce((sum, a) => sum + a.fee, 0);
+  const estUsd = dayAppts.filter((a) => a.currency === "USD").reduce((sum, a) => sum + a.fee, 0);
 
   const isSunday = daySlots.length === 0;
 
@@ -165,9 +179,9 @@ export function ScheduleBoard({
         setErr(data.error || "Could not book this slot.");
         return;
       }
-      setToast(`Booked ${data.ref} for ${fmt12(bookingSlot)} — Meet link & WhatsApp slip sent.`);
+      setToast(`Booked ${data.ref} for ${fmt12(bookingSlot)} — Slip PDF & payment details sent.`);
       setBookingSlot(null);
-      setForm({ name: "", phone: "", email: "", service: "General consultation", message: "" });
+      setForm({ name: "", phone: "", email: "", service: "General consultation", consultType: "video", message: "" });
       router.refresh();
     } catch {
       setErr("Network error. Try again.");
@@ -318,8 +332,9 @@ export function ScheduleBoard({
               </div>
               <div className="rounded-xl bg-p-mint border border-p-border px-2 py-3">
                 <p className="text-[10px] font-medium text-p-muted">Est. Fee</p>
-                <p className="mt-1 font-portal text-lg font-bold text-p-primary">
-                  ₹{estRevenue.toLocaleString("en-IN")}
+                <p className="mt-1 font-portal text-base font-bold text-p-primary">
+                  ₹{estInr.toLocaleString("en-IN")}
+                  {estUsd > 0 && <span className="block text-[11px] font-semibold">+ ${estUsd} USD</span>}
                 </p>
               </div>
             </div>
@@ -394,6 +409,14 @@ export function ScheduleBoard({
                           <span className="rounded-full bg-p-mint px-2.5 py-0.5 text-[10px] font-semibold text-p-primary">
                             {a.ref}
                           </span>
+                          <span className="rounded-full bg-white border border-p-border px-2 py-0.5 text-[10px] font-semibold text-p-text">
+                            {a.consultType === "in_person" ? "In-Person" : a.consultType === "international" ? "Intl" : "Video"} · {a.feeDisplay}
+                          </span>
+                          {a.paid && (
+                            <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              Paid{a.paidMethod ? ` (${a.paidMethod.toUpperCase()})` : ""}
+                            </span>
+                          )}
                         </div>
                         <p className="text-sm font-semibold text-p-primary">
                           {a.patient}{" "}
@@ -411,34 +434,39 @@ export function ScheduleBoard({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {a.meetLink && (
-                          <a
-                            href={a.meetLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                      <div className="flex flex-col items-start sm:items-end gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {a.meetLink && (
+                            <a
+                              href={a.meetLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-btn p-btn-ghost !min-h-9 px-3 text-xs"
+                            >
+                              <Video size={13} aria-hidden /> Meet
+                            </a>
+                          )}
+                          <Link href={`/staff/consultation/${a.id}`} className="p-btn !min-h-9 px-3 text-xs">
+                            <Stethoscope size={13} aria-hidden /> Open
+                          </Link>
+                          <Link
+                            href={`/staff/messages?phone=${encodeURIComponent(a.phone)}`}
                             className="p-btn p-btn-ghost !min-h-9 px-3 text-xs"
                           >
-                            <Video size={13} aria-hidden /> Meet
-                          </a>
+                            <MessageCircle size={13} aria-hidden /> Chat
+                          </Link>
+                          <button
+                            type="button"
+                            disabled={cancellingId === a.id}
+                            onClick={() => void handleCancel(a)}
+                            className="inline-flex min-h-9 items-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            {cancellingId === a.id ? "…" : "Cancel"}
+                          </button>
+                        </div>
+                        {!a.paid && (
+                          <MarkPaidButton appointmentId={a.id} amount={a.fee} currency={a.currency} />
                         )}
-                        <Link href={`/staff/consultation/${a.id}`} className="p-btn !min-h-9 px-3 text-xs">
-                          <Stethoscope size={13} aria-hidden /> Open
-                        </Link>
-                        <Link
-                          href={`/staff/messages?phone=${encodeURIComponent(a.phone)}`}
-                          className="p-btn p-btn-ghost !min-h-9 px-3 text-xs"
-                        >
-                          <MessageCircle size={13} aria-hidden /> Chat
-                        </Link>
-                        <button
-                          type="button"
-                          disabled={cancellingId === a.id}
-                          onClick={() => void handleCancel(a)}
-                          className="inline-flex min-h-9 items-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                        >
-                          {cancellingId === a.id ? "…" : "Cancel"}
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -466,7 +494,7 @@ export function ScheduleBoard({
               <div>
                 <h3 className="font-portal text-xl font-semibold text-p-primary">Book Slot</h3>
                 <p className="text-xs text-p-muted mt-0.5">
-                  {fmtDateHeading(selDate)} · {fmtRange(bookingSlot)} (Fee: ₹{consultFeeInr.toLocaleString("en-IN")})
+                  {fmtDateHeading(selDate)} · {fmtRange(bookingSlot)} (Fee: {CONSULT_TIERS[form.consultType].display})
                 </p>
               </div>
               <button type="button" onClick={() => setBookingSlot(null)} aria-label="Close" className="p-1 text-p-muted hover:text-p-text">
@@ -475,6 +503,20 @@ export function ScheduleBoard({
             </div>
 
             <div className="space-y-3">
+              <div>
+                <label className="p-label">Consultation Type *</label>
+                <select
+                  className="p-input"
+                  value={form.consultType}
+                  onChange={(e) => setForm((p) => ({ ...p, consultType: e.target.value as ConsultType }))}
+                >
+                  {CONSULT_TYPE_LIST.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label} — {t.display}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="p-label">Patient Name *</label>
                 <input

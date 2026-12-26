@@ -1,6 +1,6 @@
 # WhatsApp Message Templates (`v4` — Rich Emojis, Buttons & PDF Attachments)
 
-All 8 clinic templates use **Utility (`en`)** category, structured emoji spacing, a clean clinic footer (`Dr. Sharmistha Bhattacharyya · Delhi & NCR`), native Meta buttons (`Call Clinic`, `URL`, `Quick Reply`), and **direct PDF Document headers** for:
+All 9 clinic templates use **Utility (`en`)** category, structured emoji spacing, a clean clinic footer (`Dr. Sharmistha Bhattacharyya · Delhi & NCR`), native Meta buttons (`Call Clinic`, `URL`, `Quick Reply`), and **direct PDF Document headers** for:
 - `booking_confirmation_v4` (Consultation Slip PDF)
 - `payment_receipt_v4` (Payment Receipt PDF)
 - `prescription_ready_v4` (Prescription / Combined Visit PDF)
@@ -11,6 +11,7 @@ Zero-downtime fallback: while any `v4` template is pending Meta approval, `src/l
 | Template (`v4`) | Legacy Fallback | Header | Buttons |
 |---|---|---|---|
 | `booking_confirmation_v4` | `booking_confirmation` | **Document (Consultation Slip PDF)** | `Need to Reschedule` (Quick Reply), `Call Clinic`, `Manage Booking` (URL) |
+| `payment_instructions_v4` | *(24h fallback)* | Text: `Consultation Fee Details` | `Payment Sent` (Quick Reply), `Call Clinic`, `Visit Website` (URL) |
 | `payment_receipt_v4` | `payment_receipt` | **Document (Payment Receipt PDF)** | `Call Clinic`, `Visit Website` (URL) |
 | `appointment_reminder_v4` | `appointment_reminder` | Text: `Consultation Reminder` | `Confirm Attendance`, `Need to Reschedule`, `Call Clinic` |
 | `appointment_rescheduled_v4` | `appointment_rescheduled` | Text: `Consultation Rescheduled` | `Confirm New Slot`, `Call Clinic`, `View Website` (URL) |
@@ -22,6 +23,7 @@ Zero-downtime fallback: while any `v4` template is pending Meta approval, `src/l
 ## Env Overrides (Optional)
 Override any slot name in Vercel Environment Variables if needed:
 - `WHATSAPP_TEMPLATE_BOOKING_CONFIRMATION`
+- `WHATSAPP_TEMPLATE_PAYMENT_INSTRUCTIONS`
 - `WHATSAPP_TEMPLATE_PAYMENT_RECEIPT`
 - `WHATSAPP_TEMPLATE_REMINDER`
 - `WHATSAPP_TEMPLATE_RESCHEDULED`

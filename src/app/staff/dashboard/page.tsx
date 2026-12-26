@@ -8,7 +8,9 @@ export default async function Dashboard() {
   const s = await requireModule("dashboard");
   const [appts, leads, pays] = await Promise.all([listAppointments(), listLeads(), listPayments()]);
   const today = appts.filter((a) => a.isToday && a.status !== "Cancelled").sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const paid = pays.filter((p) => p.status === "Paid").reduce((n, p) => n + p.amount, 0);
+  const paidRows = pays.filter((p) => p.status === "Paid");
+  const paidInr = paidRows.filter((p) => p.currency === "INR").reduce((n, p) => n + p.amount, 0);
+  const paidUsd = paidRows.filter((p) => p.currency === "USD").reduce((n, p) => n + p.amount, 0);
   const conflicts = appts.filter((a) => a.status === "Payment conflict").length;
   return (
     <>
@@ -17,8 +19,12 @@ export default async function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Today's consultations" value={String(today.length)} note="Online and in person" />
         <Stat label="New enquiries" value={String(leads.filter((l) => l.status === "New").length)} note="Waiting for first contact" />
-        <Stat label="Consultation fees collected" value={`Rs. ${paid.toLocaleString("en-IN")}`} note="All time in this list" />
-        <Stat label="Awaiting payment" value={String(appts.filter((a) => a.status === "Pending payment").length)} note="Slots on hold" />
+        <Stat
+          label="Fees collected"
+          value={paidUsd > 0 ? `₹${paidInr.toLocaleString("en-IN")} + $${paidUsd}` : `₹${paidInr.toLocaleString("en-IN")}`}
+          note={paidUsd > 0 ? `INR & $${paidUsd} USD international` : "All time in this list"}
+        />
+        <Stat label="Awaiting payment" value={String(appts.filter((a) => !a.paid && a.status !== "Cancelled").length)} note="Unpaid active bookings" />
       </div>
       <h2 className="mb-3 mt-10 text-xl">Today's schedule</h2>
       <Table rows={today} empty={<div className="solid p-8 text-center text-sm text-p-muted">No consultations today.</div>} cols={[

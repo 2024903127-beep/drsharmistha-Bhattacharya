@@ -164,6 +164,45 @@ async function handleInboundMessage(msg: InboundMsg, profileName?: string) {
 
   const btnKey = `${buttonId} ${buttonTitle}`.toLowerCase();
 
+  // 0) Quick Reply: Payment Sent (from payment_instructions_v4)
+  if (buttonTitle && /payment\s*sent|i\s*paid|paid/.test(btnKey)) {
+    await logInbound({
+      msgId: msg.id,
+      patientId: patient?.id,
+      apptId: appt?.id,
+      phone: from,
+      kind: "inbound_payment_claim",
+      summary: buttonTitle,
+    });
+    await createPortalEnquiry({
+      name: displayName,
+      phone: from,
+      service: appt ? `Payment Sent (${appt.ref})` : "Payment Sent Confirmation",
+      message: `Patient tapped "${buttonTitle}" on WhatsApp.${apptLabel ? ` Booking: ${apptLabel}` : ""} Please verify receipt in HDFC Bank / UPI / PayPal and click Mark Paid in the Staff Portal.`,
+      source: "whatsapp_button",
+      button: buttonTitle,
+    });
+    if (appt?.id) {
+      await audit(null, "patient_claimed_payment_sent", "appointment", appt.id, { phone: from, via: "whatsapp_button" });
+    }
+    await notifyClinic(
+      `Payment verification needed${appt ? ` · ${appt.ref}` : ""}`,
+      `<p><b>${esc(displayName)}</b> (${esc(from)}) tapped <b>${esc(buttonTitle)}</b> on WhatsApp.${apptLabel ? `<br/>Appointment: ${esc(apptLabel)}` : ""}<br/>Please verify the transfer in HDFC Bank / UPI / PayPal and click <b>Mark Paid</b> in the Staff Portal (Appointments / Schedule / Billing).</p>`,
+    );
+
+    await sendCtaUrlMessage(from, {
+      headerText: "Payment Update Received 🧾",
+      body:
+        `Thank you, *${displayName}*! 🧾\n\n` +
+        `Our clinic desk has been notified to verify your payment${appt ? ` for *${appt.ref}*` : ""}.\n\n` +
+        `If you haven't already, feel free to *send your payment screenshot* right here in this chat so we can issue your official Paid Receipt PDF promptly.`,
+      footer: FOOTER,
+      buttonText: "Visit Clinic Website",
+      url: site.url,
+    });
+    return;
+  }
+
   // 1) Quick Reply: Confirm Attendance / Confirm New Slot
   if (buttonTitle && /confirm/.test(btnKey)) {
     await logInbound({

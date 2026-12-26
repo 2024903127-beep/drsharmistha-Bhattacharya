@@ -11,10 +11,12 @@ import {
 import { EmailService } from "./integrations/brevo";
 import { docToken, getDocumentBytes } from "./documents";
 import { fmtDateLong, fmtTime } from "./fmt";
+import { buildPaymentDetailsParam, getClinicBankDetails, getClinicPaypalUrl, getClinicUpiId } from "./payment-qr";
+import { formatMoney, type ClinicBankDetails, type CurrencyCode } from "./payment-tiers";
 import { site } from "./site";
 
 export type P = { id: string; full_name: string; phone: string; email?: string | null };
-export type A = { id: string; ref: string; service: string; starts_at: string; meet_link?: string | null };
+export type A = { id: string; ref: string; service: string; starts_at: string; meet_link?: string | null; mode?: string | null };
 type Ctx = { a?: string; p?: string };
 
 // Logging helper
@@ -67,20 +69,112 @@ async function logEmail(c: Ctx, to: string | null | undefined, template: string,
 }
 
 const slot = (a: A) => [fmtDateLong(a.starts_at), fmtTime(a.starts_at)] as const;
-const meet = (a: A) => a.meet_link || "Shared before your consultation";
+const meet = (a: A) => a.mode === "in_person" ? "In-Person Clinic Visit (Delhi & NCR)" : a.meet_link || "Shared before your consultation";
 
-// Booking confirmed (attaches branded Consultation Slip PDF + Payment Receipt PDF when paid)
+/** Shared helper to send Payment Receipt PDF via WhatsApp + Email (used by both online checkout and manual Mark Paid). */
+export async function notifyPaymentReceived(
+  a: A,
+  p: P,
+  inv: {
+    docId: string;
+    invoiceNo: string;
+    amountInr: number;
+    currency?: CurrencyCode;
+    displayAmount?: string;
+    pdfBytes?: Buffer;
+  },
+  opts?: { skipEmail?: boolean },
+): Promise<Sent[]> {
+  const c = { a: a.id, p: p.id };
+  const currency: CurrencyCode = inv.currency ?? "INR";
+  const amountParam = currency === "USD" ? `$${inv.amountInr} USD` : String(inv.amountInr);
+  const amountPretty = inv.displayAmount ?? formatMoney(inv.amountInr, currency);
+  const token = await docToken(inv.docId);
+  const filename = `Receipt-${inv.invoiceNo}.pdf`;
+  const out: Sent[] = [];
+
+  let uploaded: WaMediaAttachment | undefined;
+  if (whatsappConfigured() && inv.pdfBytes) {
+    const up = await uploadMedia({ filename, mime: "application/pdf", bytes: inv.pdfBytes }).catch(() => ({
+      ok: false as const,
+      id: undefined,
+    }));
+    if (up.ok && up.id) {
+      uploaded = {
+        mediaId: up.id,
+        filename,
+        mime: "application/pdf",
+        caption:
+          `Hello ${p.full_name}! 💳\n\n` +
+          `Thank you — we have received your payment.\n\n` +
+          `💰 *Amount Paid:* ${amountPretty}\n` +
+          `🧾 *Receipt No.:* ${inv.invoiceNo}\n\n` +
+          `Your official *Payment Receipt (PDF)* is attached above.\n\n` +
+          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
+      };
+    }
+  }
+
+  out.push(
+    await wa(c, p.phone, "payment_receipt", [p.full_name, amountParam, inv.invoiceNo], {
+      buttonToken: token,
+      mediaHeader: uploaded,
+      fallbackMedia: uploaded,
+      fallbackText:
+        `Hello ${p.full_name}! 💳\n\n` +
+        `Thank you — we have received your payment.\n\n` +
+        `💰 *Amount Paid:* ${amountPretty}\n` +
+        `🧾 *Receipt No.:* ${inv.invoiceNo}\n` +
+        `📄 *Receipt PDF:* ${site.url}/d/${token}\n\n` +
+        `— *Dr. Sharmistha Bhattacharyya Clinic*`,
+    }),
+  );
+
+  if (p.email && !opts?.skipEmail) {
+    const r = await EmailService.sendReceipt({
+      to: p.email,
+      patientName: p.full_name,
+      invoiceNo: inv.invoiceNo,
+      amountInr: inv.amountInr,
+      currency,
+      displayAmount: amountPretty,
+      receiptUrl: `${site.url}/d/${token}`,
+      pdfBase64: inv.pdfBytes?.toString("base64"),
+    }).catch((e): Sent => ({ ok: false, error: String(e) }));
+    await logEmail(c, p.email, "payment_receipt", r);
+    out.push(r);
+  }
+
+  return out;
+}
+
+// Booking confirmed (attaches branded Consultation Slip PDF + sends payment_instructions_v4 if unpaid, or receipt PDF if paid)
 export async function notifyBookingConfirmed(
   a: A,
   p: P,
-  inv: { docId: string; invoiceNo: string; amountInr: number; pdfBytes?: Buffer } | null,
+  inv: { docId: string; invoiceNo: string; amountInr: number; currency?: CurrencyCode; displayAmount?: string; pdfBytes?: Buffer } | null,
   opts?: {
     feePendingInr?: number | null;
+    feeAmount?: number | null;
+    feeCurrency?: CurrencyCode;
+    feeDisplay?: string | null;
+    consultTypeLabel?: string | null;
+    bankDetails?: ClinicBankDetails | null;
+    upiId?: string | null;
+    paypalUrl?: string | null;
     slip?: { docId: string; slipNo: string; pdfBytes: Buffer } | null;
   },
 ) {
   const c = { a: a.id, p: p.id };
   const [d, t] = slot(a);
+  const isInPerson = a.mode === "in_person";
+  const currency: CurrencyCode = opts?.feeCurrency ?? "INR";
+  const feeAmount = opts?.feeAmount ?? opts?.feePendingInr ?? 0;
+  const feeDisplay = opts?.feeDisplay ?? (feeAmount ? formatMoney(feeAmount, currency) : null);
+  const bankDetails = opts?.bankDetails ?? getClinicBankDetails();
+  const upiId = opts?.upiId ?? getClinicUpiId();
+  const paypalUrl = opts?.paypalUrl ?? getClinicPaypalUrl();
+  const consultLabel = opts?.consultTypeLabel ?? (isInPerson ? "In-Person Clinic Visit" : currency === "USD" ? "International Video Consultation" : "Video Consultation (India)");
   const out: Sent[] = [];
 
   // Upload Consultation Slip PDF for direct WhatsApp document header attachment
@@ -98,19 +192,19 @@ export async function notifyBookingConfirmed(
         mime: "application/pdf",
         caption:
           `Hello ${p.full_name}! ✅\n\n` +
-          `Your online consultation with *Dr. Sharmistha Bhattacharyya* is confirmed.\n\n` +
+          `Your ${isInPerson ? "in-person clinic visit" : "online consultation"} with *Dr. Sharmistha Bhattacharyya* is confirmed.\n\n` +
           `🩺 *Procedure:* ${a.service}\n` +
           `📅 *Date:* ${d}\n` +
           `⏰ *Time:* ${t} IST\n` +
           `🔖 *Reference:* ${a.ref}\n` +
-          `💻 *Google Meet:* ${meet(a)}\n\n` +
-          `Please join 5 minutes early. Call us at ${site.phone} for any queries.\n\n` +
+          `${isInPerson ? "📍 *Location:* Delhi & NCR" : `💻 *Google Meet:* ${meet(a)}`}\n\n` +
+          `${isInPerson ? "Please arrive 10 minutes early." : "Please join 5 minutes early."} Call us at ${site.phone} for any queries.\n\n` +
           `— *Dr. Sharmistha Bhattacharyya Clinic*`,
       };
     }
   }
 
-  // WhatsApp — booking confirmation (v4 attaches Consultation Slip PDF + buttons; falls back cleanly to approved v1)
+  // 1) WhatsApp — booking confirmation (v4 attaches dynamic Consultation Slip PDF with QR + bank/PayPal!)
   out.push(
     await wa(c, p.phone, "booking_confirmation", [p.full_name, a.service, d, t, a.ref, meet(a)], {
       legacyParams: [p.full_name, a.service, d, t, meet(a)],
@@ -119,78 +213,86 @@ export async function notifyBookingConfirmed(
       fallbackMedia: slipMedia,
       fallbackText:
         `Hello ${p.full_name}! ✅\n\n` +
-        `Your online consultation with *Dr. Sharmistha Bhattacharyya* is confirmed.\n\n` +
+        `Your ${isInPerson ? "in-person clinic visit" : "online consultation"} with *Dr. Sharmistha Bhattacharyya* is confirmed.\n\n` +
         `🩺 *Procedure:* ${a.service}\n` +
         `📅 *Date:* ${d}\n` +
         `⏰ *Time:* ${t} IST\n` +
         `🔖 *Reference:* ${a.ref}\n` +
-        `💻 *Google Meet:* ${meet(a)}\n\n` +
-        `Please join 5 minutes early with any prior reports or photos. Call us at ${site.phone} for any queries.\n\n` +
+        `${isInPerson ? "📍 *Location:* Delhi & NCR" : `💻 *Google Meet:* ${meet(a)}`}\n\n` +
+        `Call us at ${site.phone} for any queries.\n\n` +
         `— *Dr. Sharmistha Bhattacharyya Clinic*`,
     }),
   );
 
-  // WhatsApp — payment receipt (attach PDF directly when available!)
+  // 2) WhatsApp — if paid, send Receipt PDF; if pending payment, send Payment Instructions template immediately!
   if (inv) {
-    const token = await docToken(inv.docId);
-    const filename = `Receipt-${inv.invoiceNo}.pdf`;
-    let uploaded: WaMediaAttachment | undefined;
-    if (whatsappConfigured() && inv.pdfBytes) {
-      const up = await uploadMedia({ filename, mime: "application/pdf", bytes: inv.pdfBytes }).catch(() => ({
-        ok: false as const,
-        id: undefined,
-      }));
-      if (up.ok && up.id) {
-        uploaded = {
-          mediaId: up.id,
-          filename,
-          mime: "application/pdf",
-          caption:
-            `Hello ${p.full_name}! 💳\n\n` +
-            `Thank you — we have received your payment.\n\n` +
-            `💰 *Amount Paid:* Rs. ${inv.amountInr}\n` +
-            `🧾 *Receipt No.:* ${inv.invoiceNo}\n\n` +
-            `Your official *Payment Receipt (PDF)* is attached above.\n\n` +
-            `— *Dr. Sharmistha Bhattacharyya Clinic*`,
-        };
-      }
-    }
+    const recRes = await notifyPaymentReceived(a, p, inv, { skipEmail: true });
+    out.push(...recRes);
+  } else if (feeDisplay) {
+    const detailsLine = buildPaymentDetailsParam({
+      currency,
+      amount: feeAmount,
+      bank: bankDetails,
+      upiId,
+      paypalUrl,
+    });
+    const fallbackBody = currency === "USD"
+      ? `Hello ${p.full_name}! 💳\n\n` +
+        `To complete your *${consultLabel}* booking (*${a.ref}*), please pay the consultation fee:\n\n` +
+        `💰 *Amount:* ${feeDisplay}\n` +
+        `🌍 *Method:* PayPal (scan the PayPal QR code inside your attached Consultation Slip PDF${paypalUrl ? ` or open ${paypalUrl}` : ""})\n\n` +
+        `Please include *${a.ref}* in your payment note and share the confirmation screenshot here so our team can send your official Paid Receipt.\n\n` +
+        `— *Dr. Sharmistha Bhattacharyya Clinic*`
+      : `Hello ${p.full_name}! 💳\n\n` +
+        `To complete your *${consultLabel}* booking (*${a.ref}*), please pay the consultation fee:\n\n` +
+        `💰 *Amount:* ${feeDisplay}\n` +
+        `🏦 *Bank:* ${bankDetails.bankName}\n` +
+        `👤 *Name:* ${bankDetails.holder}\n` +
+        `🔢 *A/C No.:* ${bankDetails.accountNo}\n` +
+        `🏛️ *IFSC:* ${bankDetails.ifsc}\n` +
+        `📱 *UPI ID:* ${upiId}\n\n` +
+        `You can also scan the UPI QR code inside your attached Consultation Slip PDF, then share the screenshot here to receive your official Paid Receipt.\n\n` +
+        `— *Dr. Sharmistha Bhattacharyya Clinic*`;
+
     out.push(
-      await wa(c, p.phone, "payment_receipt", [p.full_name, String(inv.amountInr), inv.invoiceNo], {
-        buttonToken: token,
-        mediaHeader: uploaded,
-        fallbackMedia: uploaded,
-        fallbackText:
-          `Hello ${p.full_name}! 💳\n\n` +
-          `Thank you — we have received your payment.\n\n` +
-          `💰 *Amount Paid:* Rs. ${inv.amountInr}\n` +
-          `🧾 *Receipt No.:* ${inv.invoiceNo}\n` +
-          `📄 *Receipt PDF:* ${site.url}/d/${token}\n\n` +
-          `— *Dr. Sharmistha Bhattacharyya Clinic*`,
-      }),
+      await wa(
+        c,
+        p.phone,
+        "payment_instructions",
+        [p.full_name, a.ref, consultLabel, feeDisplay, detailsLine],
+        { fallbackText: fallbackBody },
+      ),
     );
   }
 
-  // Email — booking confirmation (attaches Receipt PDF when paid, otherwise Consultation Slip PDF!)
+  // 3) Email — booking confirmation (attaches Receipt PDF when paid, otherwise dynamic Consultation Slip PDF with QR!)
   if (p.email) {
     const receiptUrl = inv ? `${site.url}/d/${await docToken(inv.docId)}` : undefined;
     const r = await EmailService.sendBookingConfirmation({
       to: p.email,
       patientName: p.full_name,
       service: a.service,
+      consultTypeLabel: consultLabel,
+      isInPerson,
       dateLabel: d,
       timeLabel: t,
       ref: a.ref,
-      meetLink: a.meet_link,
+      meetLink: isInPerson ? null : a.meet_link,
       receiptUrl: receiptUrl ?? null,
       receiptNo: inv?.invoiceNo ?? null,
       amountInr: inv?.amountInr ?? null,
-      feePendingInr: inv ? null : (opts?.feePendingInr ?? null),
+      currency: inv?.currency ?? currency,
+      feePendingInr: inv ? null : (currency === "INR" ? feeAmount : null),
+      feeDisplay: inv ? null : feeDisplay,
+      bankDetails: inv || currency === "USD" ? null : bankDetails,
+      upiId: inv || currency === "USD" ? null : upiId,
+      paypalUrl: inv || currency !== "USD" ? null : paypalUrl,
       pdfBase64: inv?.pdfBytes
         ? inv.pdfBytes.toString("base64")
         : opts?.slip?.pdfBytes
           ? opts.slip.pdfBytes.toString("base64")
           : undefined,
+      attachmentName: inv ? `Receipt-${inv.invoiceNo}.pdf` : `Consultation-Slip-${a.ref}.pdf`,
     }).catch((e): Sent => ({ ok: false, error: String(e) }));
     await logEmail(c, p.email, "booking_confirmation", r);
     out.push(r);

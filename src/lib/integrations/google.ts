@@ -38,19 +38,37 @@ const call = async (url: string, init: RequestInit = {}) => {
 };
 const when = (d: Date) => ({ dateTime: d.toISOString(), timeZone: "Asia/Kolkata" });
 
-export async function createMeetEvent(o: { summary: string; description: string; start: Date; end: Date; attendeeEmail?: string; requestId: string }) {
-  const j = await call(`${cal()}/events?conferenceDataVersion=1&sendUpdates=${o.attendeeEmail ? "all" : "none"}`, {
+export async function createMeetEvent(o: {
+  summary: string;
+  description: string;
+  start: Date;
+  end: Date;
+  attendeeEmail?: string;
+  requestId: string;
+  includeMeet?: boolean;
+}) {
+  const includeMeet = o.includeMeet !== false;
+  const params = new URLSearchParams({
+    sendUpdates: o.attendeeEmail ? "all" : "none",
+    ...(includeMeet ? { conferenceDataVersion: "1" } : {}),
+  });
+  const j = await call(`${cal()}/events?${params.toString()}`, {
     method: "POST",
     body: JSON.stringify({
-      summary: o.summary, description: o.description, start: when(o.start), end: when(o.end),
+      summary: o.summary,
+      description: o.description,
+      start: when(o.start),
+      end: when(o.end),
       attendees: o.attendeeEmail ? [{ email: o.attendeeEmail }] : undefined,
-      conferenceData: { createRequest: { requestId: o.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } },
+      ...(includeMeet
+        ? { conferenceData: { createRequest: { requestId: o.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } } }
+        : {}),
     }),
   });
   const entryUri = Array.isArray(j.conferenceData?.entryPoints)
     ? (j.conferenceData.entryPoints.find((e: { entryPointType?: string; uri?: string }) => e.entryPointType === "video")?.uri ?? "")
     : "";
-  return { eventId: j.id as string, meetLink: ((j.hangoutLink || entryUri) ?? "") as string };
+  return { eventId: j.id as string, meetLink: includeMeet ? (((j.hangoutLink || entryUri) ?? "") as string) : "" };
 }
 export const moveEvent = (id: string, start: Date, end: Date) => call(`${cal()}/events/${id}?sendUpdates=all`, { method: "PATCH", body: JSON.stringify({ start: when(start), end: when(end) }) });
 export const deleteEvent = (id: string) => call(`${cal()}/events/${id}?sendUpdates=all`, { method: "DELETE" });
