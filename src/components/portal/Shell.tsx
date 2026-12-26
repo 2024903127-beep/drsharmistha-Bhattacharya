@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, CalendarDays, Stethoscope, Users, Inbox, IndianRupee, Globe, ShieldCheck, ClipboardList, ScrollText, Menu, X, LogOut } from "lucide-react";
+import { LayoutDashboard, CalendarClock, CalendarDays, Stethoscope, Users, Inbox, MessageCircle, IndianRupee, Globe, ShieldCheck, ClipboardList, ScrollText, Menu, X, LogOut } from "lucide-react";
 import type { Module } from "@/lib/permissions";
 import { BrandMark } from "@/components/site/BrandMark";
 
 const icons: Record<Module, React.ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
-  dashboard: LayoutDashboard, appointments: CalendarDays, consultation: Stethoscope, patients: Users, leads: Inbox,
-  billing: IndianRupee, content: Globe, team: ShieldCheck, settings: ClipboardList, audit: ScrollText,
+  dashboard: LayoutDashboard, schedule: CalendarClock, appointments: CalendarDays, consultation: Stethoscope, patients: Users, leads: Inbox,
+  messages: MessageCircle, billing: IndianRupee, content: Globe, team: ShieldCheck, settings: ClipboardList, audit: ScrollText,
 };
 const roleLabel = { admin: "Owner / Admin", doctor: "Doctor", receptionist: "Receptionist", coordinator: "Coordinator" } as const;
 

@@ -5,7 +5,7 @@ import { demoUsers } from "./demo-users";
 import { fmtWhen, ago, istDate } from "./fmt";
 
 export type Appt = { id: string; ref: string; patientId: string; patient: string; phone: string; service: string; when: string; startsAt: string; mode: "Online" | "In person"; status: string; fee: number; meetLink: string | null; isToday: boolean };
-export type Lead = { id: string; name: string; phone: string; interest: string; source: string; status: string; when: string };
+export type Lead = { id: string; name: string; phone: string; email?: string | null; interest: string; message?: string | null; source: string; status: string; when: string };
 export type Pay = { id: string; ref: string; patient: string; amount: number; method: string; status: string; when: string; canRefund: boolean };
 export type DocRow = {
   id: string;
@@ -110,10 +110,20 @@ export async function listAppointmentDocs(appointmentId: string): Promise<DocRow
 }
 
 export async function listLeads(): Promise<Lead[]> {
-  if (!dbConfigured()) return mock.leads.map((l, i) => ({ ...l, id: `l${i}` }));
-  const { data, error } = await db().from("leads").select("id,name,phone,service,attribution,status,created_at").order("created_at", { ascending: false }).limit(200);
+  if (!dbConfigured()) return mock.leads.map((l, i) => ({ ...l, id: `l${i}`, email: null, message: null }));
+  const { data, error } = await db().from("leads").select("id,name,phone,email,service,message,attribution,status,created_at").order("created_at", { ascending: false }).limit(300);
   if (error) throw error;
-  return (data ?? []).map((l: any) => ({ id: l.id, name: l.name, phone: l.phone, interest: l.service ?? "General", source: l.attribution?.utm_source || host(l.attribution?.referrer) || "Direct", status: l.status, when: ago(l.created_at) }));
+  return (data ?? []).map((l: any) => ({
+    id: l.id,
+    name: l.name,
+    phone: l.phone,
+    email: l.email ?? null,
+    interest: l.service ?? "General",
+    message: l.message ?? null,
+    source: l.attribution?.utm_source || host(l.attribution?.referrer) || "Direct",
+    status: l.status,
+    when: ago(l.created_at),
+  }));
 }
 
 export async function listPayments(): Promise<Pay[]> {

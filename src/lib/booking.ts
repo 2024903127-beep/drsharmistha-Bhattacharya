@@ -12,9 +12,20 @@ import { notifyBookingConfirmed, notifyChange, notifyClinic, type A, type P } fr
 import { createMeetEvent, deleteEvent, freeBusy, googleConfigured, moveEvent } from "./integrations/google";
 import type { BookingInput } from "./validation";
 
+import { signToken, verifyToken } from "./auth";
+import { site } from "./site";
+
 const HOLD_MINUTES = 10;
 export const slotStart = (date: string, time: string) => new Date(`${date}T${time}:00+05:30`);
 type Actor = { uid?: string; name: string } | null;
+
+// Signed self-service reschedule link for WhatsApp/email (no login needed, expires in 14 days).
+export const rescheduleToken = (apptId: string, days = 14) => signToken({ t: "rs", appt: apptId }, days * 864e5);
+export const readRescheduleToken = async (token: string) => {
+  const p = await verifyToken<{ t?: string; appt?: string }>(token);
+  return p?.t === "rs" && typeof p.appt === "string" ? p.appt : null;
+};
+export const rescheduleUrl = async (apptId: string, days = 14) => `${site.url}/reschedule/${await rescheduleToken(apptId, days)}`;
 
 export async function expireHolds() {
   await db().from("appointments").update({ status: "expired" }).eq("status", "held").lt("hold_expires_at", new Date().toISOString());

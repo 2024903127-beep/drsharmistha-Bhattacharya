@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db, dbConfigured } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { rescheduleUrl } from "@/lib/booking";
 import { getChatReply } from "@/lib/chatbot";
 import { fmtDateLong, fmtTime } from "@/lib/fmt";
 import { esc } from "@/lib/integrations/brevo";
@@ -123,7 +124,7 @@ async function logInbound(o: {
       recipient: o.phone,
       status: "sent",
       provider_id: o.msgId ?? null,
-      error: o.summary ? o.summary.slice(0, 240) : null,
+      error: o.summary ? o.summary.slice(0, 1000) : null,
     });
   } catch {
     /* logging must never break webhook ack */
@@ -222,6 +223,7 @@ async function handleInboundMessage(msg: InboundMsg, profileName?: string) {
       `<p><b>${esc(displayName)}</b> (${esc(from)}) tapped <b>${esc(buttonTitle)}</b> on WhatsApp.${apptLabel ? `<br/>Current appointment: ${esc(apptLabel)}` : ""}<br/>Added to Staff Portal → Enquiries.</p>`,
     );
 
+    const targetUrl = appt?.id ? await rescheduleUrl(appt.id) : BOOK_URL;
     await sendCtaUrlMessage(from, {
       headerText: "Reschedule Request Received 🔄",
       body:
@@ -229,10 +231,12 @@ async function handleInboundMessage(msg: InboundMsg, profileName?: string) {
         `We have alerted Dr. Sharmistha's coordination team, and your request is now in our queue.\n\n` +
         `📅 *Hours:* Mon–Sat, 10:00 AM – 10:00 PM IST\n` +
         `⏰ *Evening slots:* 30-min slots after 8:00 PM\n\n` +
-        `Reply with your preferred date & time, call *${site.phone}*, or tap below to pick a new slot online.`,
+        (appt
+          ? `Tap below to move *${appt.ref}* to a new slot instantly — your details are pre-filled automatically:`
+          : `Reply with your preferred date & time, call *${site.phone}*, or tap below to pick a new slot online.`),
       footer: FOOTER,
-      buttonText: "Pick New Slot",
-      url: BOOK_URL,
+      buttonText: appt ? "Move My Slot" : "Pick New Slot",
+      url: targetUrl,
     });
     return;
   }
