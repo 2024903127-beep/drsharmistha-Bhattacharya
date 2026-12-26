@@ -298,7 +298,7 @@ export function ClinicChatbot() {
           <button
             type="button"
             onClick={openChat}
-            className="w-full rounded-2xl border border-forest/10 bg-white/95 p-4 text-left shadow-[0_14px_40px_rgba(15,43,35,0.14)] backdrop-blur-md transition-transform hover:-translate-y-0.5"
+            className="w-full rounded-2xl border border-forest/10 bg-white/95 p-4 text-left shadow-[0_14px_40px_rgba(14,26,43,0.14)] backdrop-blur-md transition-transform hover:-translate-y-0.5"
           >
             <p className="text-[13px] leading-relaxed text-ink">
               Welcome! I&rsquo;m here to help you learn about Dr. Sharmistha&rsquo;s specialist procedures, consultation process, and clinic locations across Delhi NCR.
@@ -312,7 +312,7 @@ export function ClinicChatbot() {
                 key={chip}
                 type="button"
                 onClick={() => void sendMessage(chip)}
-                className={`max-w-[17rem] rounded-xl px-4 py-2.5 text-right text-xs font-medium shadow-[0_8px_24px_rgba(15,43,35,0.12)] transition-all hover:-translate-y-0.5 ${
+                className={`max-w-[17rem] rounded-xl px-4 py-2.5 text-right text-xs font-medium shadow-[0_8px_24px_rgba(14,26,43,0.12)] transition-all hover:-translate-y-0.5 ${
                   idx === INITIAL_CHIPS.length - 1
                     ? "bg-forest text-ivory hover:bg-forest-deep"
                     : "border border-forest/20 bg-white text-forest hover:border-forest"
@@ -331,7 +331,7 @@ export function ClinicChatbot() {
           role="dialog"
           aria-modal="false"
           aria-label="Dr. Sharmistha Clinical Concierge"
-          className="pointer-events-auto flex h-[min(34rem,calc(100dvh-7.5rem))] w-[min(24.5rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-forest/15 bg-ivory shadow-[0_24px_70px_rgba(15,43,35,0.24)]"
+          className="pointer-events-auto flex h-[min(34rem,calc(100dvh-7.5rem))] w-[min(24.5rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-forest/15 bg-ivory shadow-[0_24px_70px_rgba(14,26,43,0.24)]"
         >
           {/* Header */}
           <header className="flex items-center justify-between gap-3 bg-forest px-4 py-3.5 text-ivory">
@@ -530,7 +530,7 @@ export function ClinicChatbot() {
         onClick={openChat}
         aria-label={open ? "Close clinical concierge chat" : "Open clinical concierge chat"}
         aria-expanded={open}
-        className="pointer-events-auto relative grid size-14 place-items-center rounded-full bg-forest text-ivory shadow-[0_12px_32px_rgba(15,43,35,0.32)] ring-1 ring-gold/30 transition-all duration-300 hover:scale-105 hover:bg-forest-deep active:scale-95"
+        className="pointer-events-auto relative grid size-14 place-items-center rounded-full bg-forest text-ivory shadow-[0_12px_32px_rgba(14,26,43,0.32)] ring-1 ring-gold/30 transition-all duration-300 hover:scale-105 hover:bg-forest-deep active:scale-95"
       >
         {open ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" aria-hidden />}
         {!open && unread && (

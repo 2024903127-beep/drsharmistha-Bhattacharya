@@ -5,7 +5,7 @@ import { SB_CREST_PATHS } from "@/lib/brand-mark-paths";
 
 /**
  * Bespoke SB monogram crest uniting Dr. Sharmistha Bhattacharyya's initials
- * around a sculpted aesthetic contour line inside a deep AIIMS emerald medallion.
+ * around a sculpted aesthetic contour line inside a midnight navy medallion.
  */
 export function BrandMark({
   className = "size-9",
@@ -31,20 +31,20 @@ export function BrandMark({
     >
       <defs>
         <radialGradient id={bgId} cx="38%" cy="30%" r="72%">
-          <stop offset="0%" stopColor="#1e5141" />
-          <stop offset="56%" stopColor="#13382d" />
-          <stop offset="100%" stopColor="#0a2019" />
+          <stop offset="0%" stopColor="#243b59" />
+          <stop offset="56%" stopColor="#142338" />
+          <stop offset="100%" stopColor="#0b1524" />
         </radialGradient>
         <linearGradient id={goldId} x1="14%" y1="10%" x2="88%" y2="92%">
-          <stop offset="0%" stopColor="#f7e6c0" />
-          <stop offset="32%" stopColor="#dfc082" />
-          <stop offset="68%" stopColor="#be9854" />
-          <stop offset="100%" stopColor="#eed69e" />
+          <stop offset="0%" stopColor="#f5e6c8" />
+          <stop offset="32%" stopColor="#dec394" />
+          <stop offset="68%" stopColor="#c1a06c" />
+          <stop offset="100%" stopColor="#ecd8b3" />
         </linearGradient>
         <linearGradient id={spineId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#faedcf" />
-          <stop offset="48%" stopColor="#e3c588" />
-          <stop offset="100%" stopColor="#b89250" />
+          <stop offset="0%" stopColor="#f8edd6" />
+          <stop offset="48%" stopColor="#e3c99b" />
+          <stop offset="100%" stopColor="#b89763" />
         </linearGradient>
       </defs>
 

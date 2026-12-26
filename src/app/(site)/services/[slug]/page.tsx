@@ -74,7 +74,7 @@ export default async function ServicePage({ params }: P) {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 55% 70% at 85% 50%, rgba(185,154,101,.07) 0%, transparent 65%)",
+              "radial-gradient(ellipse 55% 70% at 85% 50%, rgba(198,169,122,.07) 0%, transparent 65%)",
           }}
         />
         <div className="gold-line w-full" />

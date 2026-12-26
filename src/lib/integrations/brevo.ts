@@ -30,12 +30,12 @@ export function emailLayout(
       <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.07);border:1px solid #e8e0d0;">
 
         <!-- Gold accent bar -->
-        <tr><td style="height:5px;background:linear-gradient(90deg,#b99a65 0%,#173d32 100%);"></td></tr>
+        <tr><td style="height:5px;background:linear-gradient(90deg,#c6a97a 0%,#16263b 100%);"></td></tr>
 
         <!-- Header -->
         <tr><td style="padding:28px 36px 20px;border-bottom:1px solid #f0ece3;">
-          <div style="font-size:19px;font-weight:700;color:#173d32;letter-spacing:-0.3px;">Dr. Sharmistha Bhattacharyya</div>
-          <div style="font-size:11px;color:#b99a65;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;margin-top:3px;">Plastic &amp; Aesthetic Surgery · Delhi &amp; NCR</div>
+          <div style="font-size:19px;font-weight:700;color:#16263b;letter-spacing:-0.3px;">Dr. Sharmistha Bhattacharyya</div>
+          <div style="font-size:11px;color:#c6a97a;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;margin-top:3px;">Plastic &amp; Aesthetic Surgery · Delhi &amp; NCR</div>
         </td></tr>
 
         <!-- Body -->
@@ -44,7 +44,7 @@ export function emailLayout(
           <div style="font-size:15px;line-height:1.65;color:#374151;">${body}</div>
           ${cta ? `
           <div style="margin-top:28px;text-align:center;">
-            <a href="${cta.url}" style="display:inline-block;padding:14px 32px;background:#173d32;color:#f7f4ed;text-decoration:none;font-size:15px;font-weight:600;border-radius:8px;box-shadow:0 4px 12px rgba(23,61,50,0.25);">${esc(cta.label)}</a>
+            <a href="${cta.url}" style="display:inline-block;padding:14px 32px;background:#16263b;color:#f9f6f0;text-decoration:none;font-size:15px;font-weight:600;border-radius:8px;box-shadow:0 4px 12px rgba(22,38,59,0.25);">${esc(cta.label)}</a>
           </div>` : ""}
         </td></tr>
 
@@ -54,8 +54,8 @@ export function emailLayout(
             <tr><td>
               <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:4px;">Questions or concerns?</div>
               <div style="font-size:12px;color:#6b7280;line-height:1.5;">
-                Call / WhatsApp: <a href="tel:${phone.replace(/\s+/g, "")}" style="color:#173d32;text-decoration:none;font-weight:600;">${phone}</a> &nbsp;•&nbsp;
-                Email: <a href="mailto:${email}" style="color:#173d32;text-decoration:none;font-weight:600;">${email}</a>
+                Call / WhatsApp: <a href="tel:${phone.replace(/\s+/g, "")}" style="color:#16263b;text-decoration:none;font-weight:600;">${phone}</a> &nbsp;•&nbsp;
+                Email: <a href="mailto:${email}" style="color:#16263b;text-decoration:none;font-weight:600;">${email}</a>
               </div>
             </td></tr>
           </table>
@@ -139,14 +139,14 @@ export const EmailService = {
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Date:</strong> ${esc(params.dateLabel)}</td></tr>
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Time:</strong> ${esc(params.timeLabel)} IST</td></tr>
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Reference:</strong> ${esc(params.ref)}</td></tr>
-        ${params.meetLink ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#173d32;">${params.meetLink}</a></td></tr>` : ""}
+        ${params.meetLink ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#16263b;">${params.meetLink}</a></td></tr>` : ""}
         ${params.receiptNo ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Receipt no.:</strong> ${esc(params.receiptNo)} &nbsp;·&nbsp; ₹${params.amountInr?.toLocaleString("en-IN")}.00</td></tr>` : ""}
         ${!params.receiptNo && params.feePendingInr ? `<tr><td style="font-size:13px;color:#92400e;padding:5px 0;"><strong>Consultation Fee Applicable:</strong> ₹${params.feePendingInr.toLocaleString("en-IN")} (our clinic desk will coordinate payment prior to your session)</td></tr>` : ""}
       </table>
 
       ${!params.meetLink ? `<p style="font-size:14px;color:#4b5563;"><em>Your Google Meet link will be shared before the consultation.</em></p>` : ""}
       <p style="font-size:14px;color:#4b5563;">Please join 2–3 minutes early so we can start on time.</p>
-      ${params.receiptUrl ? `<p style="font-size:14px;color:#4b5563;">Your receipt: <a href="${params.receiptUrl}" style="color:#173d32;font-weight:600;">view / download (link valid 30 days)</a></p>` : ""}
+      ${params.receiptUrl ? `<p style="font-size:14px;color:#4b5563;">Your receipt: <a href="${params.receiptUrl}" style="color:#16263b;font-weight:600;">view / download (link valid 30 days)</a></p>` : ""}
     `;
     const attachments = params.pdfBase64
       ? [{ name: `Receipt-${params.receiptNo || params.ref}.pdf`, content: params.pdfBase64, type: "application/pdf" }]
@@ -237,7 +237,7 @@ export const EmailService = {
         <tr><td style="font-size:13px;color:#92400e;padding:4px 0;"><strong>Service:</strong> ${esc(params.service)}</td></tr>
         <tr><td style="font-size:13px;color:#92400e;padding:4px 0;"><strong>Date:</strong> ${esc(params.dateLabel)}</td></tr>
         <tr><td style="font-size:13px;color:#92400e;padding:4px 0;"><strong>Time:</strong> ${esc(params.timeLabel)} IST</td></tr>
-        ${params.meetLink ? `<tr><td style="font-size:13px;color:#92400e;padding:4px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#173d32;">${params.meetLink}</a></td></tr>` : ""}
+        ${params.meetLink ? `<tr><td style="font-size:13px;color:#92400e;padding:4px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#16263b;">${params.meetLink}</a></td></tr>` : ""}
       </table>
     `;
     const subject = params.hoursAhead <= 2
@@ -267,7 +267,7 @@ export const EmailService = {
         style="background-color:#f0f9f4;border:1px solid #a7f3d0;border-radius:10px;margin:20px 0;padding:16px;">
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>New date:</strong> ${esc(params.dateLabel)}</td></tr>
         <tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>New time:</strong> ${esc(params.timeLabel)} IST</td></tr>
-        ${params.meetLink ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#173d32;">${params.meetLink}</a></td></tr>` : ""}
+        ${params.meetLink ? `<tr><td style="font-size:13px;color:#065f46;padding:5px 0;"><strong>Google Meet:</strong> <a href="${params.meetLink}" style="color:#16263b;">${params.meetLink}</a></td></tr>` : ""}
       </table>
     `;
     return sendEmail({
@@ -329,7 +329,7 @@ export const EmailService = {
       <table width="100%" border="0" cellspacing="0" cellpadding="0"
         style="background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;margin:20px 0;padding:18px;">
         <tr><td style="font-size:13px;color:#166534;padding:5px 0;"><strong>Role:</strong> ${esc(roleLabel)}</td></tr>
-        <tr><td style="font-size:13px;color:#166534;padding:5px 0;"><strong>Portal URL:</strong> <a href="${params.loginUrl}" style="color:#173d32;font-weight:600;">${esc(params.loginUrl)}</a></td></tr>
+        <tr><td style="font-size:13px;color:#166534;padding:5px 0;"><strong>Portal URL:</strong> <a href="${params.loginUrl}" style="color:#16263b;font-weight:600;">${esc(params.loginUrl)}</a></td></tr>
         <tr><td style="font-size:13px;color:#166534;padding:5px 0;"><strong>Login email (ID):</strong> <span style="font-family:monospace;font-weight:600;">${esc(params.to)}</span></td></tr>
         <tr><td style="font-size:13px;color:#166534;padding:6px 0;"><strong>Password:</strong>
           <code style="background:#ffffff;padding:4px 10px;border-radius:6px;font-size:14px;font-weight:700;color:#14532d;border:1px solid #86efac;letter-spacing:0.5px;">${esc(params.tempPassword)}</code>

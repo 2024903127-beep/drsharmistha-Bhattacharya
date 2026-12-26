@@ -14,7 +14,7 @@ export default async function Image() {
           height: "630px",
           display: "flex",
           flexDirection: "column",
-          backgroundColor: "#0f2b23",
+          backgroundColor: "#0e1a2b",
           fontFamily: "Georgia, 'Times New Roman', serif",
           position: "relative",
           overflow: "hidden",
@@ -29,7 +29,7 @@ export default async function Image() {
             width: "580px",
             height: "580px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(185,154,101,0.09) 0%, transparent 65%)",
+            background: "radial-gradient(circle, rgba(198,169,122,0.09) 0%, transparent 65%)",
             display: "flex",
           }}
         />
@@ -42,7 +42,7 @@ export default async function Image() {
             width: "460px",
             height: "460px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(23,61,50,0.5) 0%, transparent 70%)",
+            background: "radial-gradient(circle, rgba(22,38,59,0.5) 0%, transparent 70%)",
             display: "flex",
           }}
         />
@@ -52,7 +52,7 @@ export default async function Image() {
           style={{
             width: "100%",
             height: "2px",
-            background: "linear-gradient(90deg, transparent 0%, #b99a65 30%, #c8ab78 50%, #b99a65 70%, transparent 100%)",
+            background: "linear-gradient(90deg, transparent 0%, #c6a97a 30%, #d6bd92 50%, #c6a97a 70%, transparent 100%)",
             display: "flex",
           }}
         />
@@ -75,20 +75,20 @@ export default async function Image() {
               marginBottom: "32px",
             }}
           >
-            <div style={{ width: "28px", height: "1px", background: "#b99a65", display: "flex" }} />
+            <div style={{ width: "28px", height: "1px", background: "#c6a97a", display: "flex" }} />
             <span
               style={{
                 fontSize: "13px",
                 fontFamily: "Arial, sans-serif",
                 letterSpacing: "4px",
                 textTransform: "uppercase",
-                color: "#b99a65",
+                color: "#c6a97a",
                 fontWeight: 600,
               }}
             >
               Plastic &amp; Aesthetic Surgery
             </span>
-            <div style={{ width: "28px", height: "1px", background: "#b99a65", display: "flex" }} />
+            <div style={{ width: "28px", height: "1px", background: "#c6a97a", display: "flex" }} />
           </div>
 
           {/* Doctor name — two separate divs (no br tag) */}
@@ -96,7 +96,7 @@ export default async function Image() {
             <div
               style={{
                 fontSize: "80px",
-                color: "#f7f4ed",
+                color: "#f9f6f0",
                 fontWeight: 300,
                 letterSpacing: "-2.5px",
                 lineHeight: 1.0,
@@ -107,7 +107,7 @@ export default async function Image() {
             <div
               style={{
                 fontSize: "80px",
-                color: "#f7f4ed",
+                color: "#f9f6f0",
                 fontWeight: 300,
                 letterSpacing: "-2.5px",
                 lineHeight: 1.0,
@@ -122,7 +122,7 @@ export default async function Image() {
             style={{
               width: "80px",
               height: "1px",
-              background: "linear-gradient(90deg, #b99a65, transparent)",
+              background: "linear-gradient(90deg, #c6a97a, transparent)",
               margin: "24px 0",
               display: "flex",
             }}
@@ -157,7 +157,7 @@ export default async function Image() {
                 key={pill}
                 style={{
                   display: "flex",
-                  border: "1px solid rgba(185,154,101,0.3)",
+                  border: "1px solid rgba(198,169,122,0.3)",
                   borderRadius: "999px",
                   padding: "5px 16px",
                   fontSize: "13px",
@@ -177,7 +177,7 @@ export default async function Image() {
               alignItems: "center",
               justifyContent: "space-between",
               paddingTop: "20px",
-              borderTop: "1px solid rgba(185,154,101,0.15)",
+              borderTop: "1px solid rgba(198,169,122,0.15)",
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
@@ -185,7 +185,7 @@ export default async function Image() {
                 style={{
                   fontSize: "16px",
                   fontFamily: "Arial, sans-serif",
-                  color: "#b99a65",
+                  color: "#c6a97a",
                   letterSpacing: "0.5px",
                   display: "flex",
                 }}
@@ -213,7 +213,7 @@ export default async function Image() {
           style={{
             width: "100%",
             height: "2px",
-            background: "linear-gradient(90deg, transparent 0%, #b99a65 30%, #c8ab78 50%, #b99a65 70%, transparent 100%)",
+            background: "linear-gradient(90deg, transparent 0%, #c6a97a 30%, #d6bd92 50%, #c6a97a 70%, transparent 100%)",
             display: "flex",
           }}
         />

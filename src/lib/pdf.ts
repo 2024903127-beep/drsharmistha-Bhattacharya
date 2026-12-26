@@ -3,10 +3,10 @@ import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-p
 import { createElement as h } from "react";
 
 // Brand colours (Dr. Sharmistha — luxury, forest + gold)
-const FOREST   = "#173d32";   // Deep forest green (primary)
+const FOREST   = "#16263b";   // Deep forest green (primary)
 const FOREST_D = "#0f2d24";   // Darker forest for headings
 const FOREST_L = "#f0f7f4";   // Soft green tint
-const GOLD     = "#b99a65";   // Accent gold
+const GOLD     = "#c6a97a";   // Accent gold
 const INK_900  = "#0f172a";   // Near-black body
 const INK_700  = "#334155";   // Slate body
 const INK_500  = "#64748b";   // Muted labels

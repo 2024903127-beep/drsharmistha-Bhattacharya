@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
-import { Menu, X, Phone, Calendar, User, BookOpen } from "lucide-react";
+import { Menu, X, Phone, Calendar, User, ArrowRight } from "lucide-react";
 import { site } from "@/lib/site";
 import { BrandMark } from "@/components/site/BrandMark";
 
@@ -88,27 +88,27 @@ export function Header() {
             ))}
           </nav>
 
-          {/* Right: Articles / Blogs button + phone + hamburger */}
+          {/* Right: Book Consultation pill + phone + hamburger */}
           <div className="flex items-center gap-2.5 flex-shrink-0">
-            <Link
-              href="/blog"
-              className={`hidden lg:inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap ${
-                scrolled
-                  ? "border-gold/50 bg-gold/15 text-gold hover:bg-gold hover:text-forest-deep"
-                  : "border-forest/25 bg-sage/50 text-forest hover:bg-forest hover:text-ivory"
-              }`}
-            >
-              <BookOpen size={14} aria-hidden />
-              <span>Blogs</span>
-            </Link>
             <a
               href={site.phoneHref}
-              className={`hidden min-h-11 items-center gap-2 px-2.5 text-sm font-medium lg:flex transition-colors ${scrolled ? "text-gold/80 hover:text-gold" : "text-forest hover:text-gold-deep"}`}
+              className={`hidden min-h-11 items-center gap-1.5 px-2 text-xs font-medium xl:flex transition-colors ${scrolled ? "text-gold/85 hover:text-gold" : "text-forest/80 hover:text-gold-deep"}`}
               aria-label={`Call ${site.phone}`}
             >
-              <Phone size={15} aria-hidden />
+              <Phone size={14} aria-hidden />
               <span className="hidden 2xl:inline">{site.phone}</span>
             </a>
+            <Link
+              href="/book-consultation"
+              className={`hidden lg:inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-xs font-semibold tracking-wide transition-all duration-200 whitespace-nowrap hover:-translate-y-0.5 ${
+                scrolled
+                  ? "bg-gold text-forest-deep shadow-[0_6px_20px_rgba(198,169,122,0.3)] hover:bg-[#d6bd92]"
+                  : "bg-forest text-ivory shadow-[0_6px_20px_rgba(22,38,59,0.2)] hover:bg-forest-deep"
+              }`}
+            >
+              <span>Book a Consultation</span>
+              <ArrowRight size={14} aria-hidden />
+            </Link>
             {/* Hamburger — mobile + iPad portrait (< lg) */}
             <button
               className={`grid size-10 place-items-center rounded-sm transition-colors lg:hidden ${scrolled ? "text-ivory hover:bg-white/10" : "text-ink hover:bg-forest/5"}`}
@@ -203,7 +203,7 @@ export function Header() {
             href="/book-consultation"
             onClick={close}
             className="flex items-center justify-center gap-2 w-full min-h-[52px] rounded-full font-semibold text-base text-forest-deep transition-all duration-300"
-            style={{ background: "linear-gradient(135deg, #c8ab78 0%, #b99a65 50%, #9a7a45 100%)", boxShadow: "0 4px 20px rgba(185,154,101,.4)" }}
+            style={{ background: "linear-gradient(135deg, #d6bd92 0%, #c6a97a 50%, #a38452 100%)", boxShadow: "0 4px 20px rgba(198,169,122,.4)" }}
           >
             <Calendar size={17} />
             Book consultation

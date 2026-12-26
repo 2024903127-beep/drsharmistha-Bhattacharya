@@ -27,7 +27,7 @@ export function SplashScreen() {
         mounted ? "opacity-0 invisible" : "opacity-100 visible"
       }`}
       style={{
-        background: "radial-gradient(ellipse at center, #173d32 0%, #0f2b23 65%, #081713 100%)",
+        background: "radial-gradient(ellipse at center, #16263b 0%, #0e1a2b 65%, #081713 100%)",
       }}
     >
       <div className="relative mb-6 flex size-20 items-center justify-center">

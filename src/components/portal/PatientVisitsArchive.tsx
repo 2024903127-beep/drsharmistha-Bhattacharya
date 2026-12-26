@@ -236,7 +236,7 @@ export function PatientVisitsArchive({
 
                   {/* Expanded Visit Document Details */}
                   {isOpen && (
-                    <div className="border-t border-p-border bg-[#f7faf6]/70 px-4 py-4 sm:px-5 space-y-4">
+                    <div className="border-t border-p-border bg-[#f8f6f1]/70 px-4 py-4 sm:px-5 space-y-4">
                       {!primaryDoc && receipts.length === 0 ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-p-border bg-white p-4 text-xs text-p-muted">
                           <span>No prescriptions or documents saved for this visit yet.</span>
@@ -382,7 +382,7 @@ export function PatientVisitsArchive({
           </button>
 
           {expanded.__general__ && (
-            <ul className="border-t border-p-border divide-y divide-p-border bg-[#f7faf6]/50">
+            <ul className="border-t border-p-border divide-y divide-p-border bg-[#f8f6f1]/50">
               {orphanDocs.map((d) => (
                 <li
                   key={d.id}

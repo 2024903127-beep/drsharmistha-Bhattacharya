@@ -28,35 +28,35 @@ const CATEGORIES = [
   {
     name: "Face & Neck Surgeries",
     glyph: "✦",
-    accent: "#c8ab78",
+    accent: "#d6bd92",
     image: "/assets/cat_face_neck.webp",
     procs: ["Rhinoplasty", "Facelift", "Blepharoplasty", "Chin Lift", "Lip Surgery"],
   },
   {
     name: "Breast Surgeries",
     glyph: "◈",
-    accent: "#b99a65",
+    accent: "#c6a97a",
     image: "/assets/cat_breast_surgery.webp",
     procs: ["Breast Implant", "Breast Lift", "Breast Reduction"],
   },
   {
     name: "Body & Chest Contouring",
     glyph: "◇",
-    accent: "#d4aa72",
+    accent: "#e0caa2",
     image: "/assets/cat_body_contouring.webp",
     procs: ["Gynecomastia", "Liposuction", "Tummy Tuck", "Mommy Makeover"],
   },
   {
     name: "Hair Restoration",
     glyph: "⬡",
-    accent: "#c0a060",
+    accent: "#c6a97a",
     image: "/assets/cat_hair_restoration.webp",
     procs: ["Hair Transplant", "PRP", "Hair Mesotherapy", "Hair Booster"],
   },
   {
     name: "Skin & Aesthetic Treatments",
     glyph: "◉",
-    accent: "#b89550",
+    accent: "#b89b6d",
     image: "/assets/cat_skin_aesthetic.webp",
     procs: ["Laser Toning", "Thread Lift", "Anti-Wrinkle", "Vampire Facelift"],
   },
@@ -120,7 +120,7 @@ export default function Home() {
           <div className="mt-7 flex w-full max-w-md flex-row items-center justify-center gap-3 sm:mt-8 sm:w-auto sm:max-w-none sm:gap-4">
             <Link
               href="/book-consultation"
-              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-sm bg-forest px-4 text-xs font-semibold tracking-wide text-ivory shadow-[0_8px_24px_rgba(23,61,50,0.18)] transition-all hover:-translate-y-0.5 hover:bg-forest-deep sm:flex-none sm:px-7 sm:text-sm"
+              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-sm bg-forest px-4 text-xs font-semibold tracking-wide text-ivory shadow-[0_8px_24px_rgba(22,38,59,0.2)] transition-all hover:-translate-y-0.5 hover:bg-forest-deep sm:flex-none sm:px-7 sm:text-sm"
             >
               Book a Consultation
             </Link>
@@ -141,7 +141,7 @@ export default function Home() {
               height={943}
               priority
               sizes="(min-width: 1024px) 416px, (min-width: 640px) 368px, 304px"
-              className="h-auto w-full select-none object-contain object-bottom drop-shadow-[0_18px_38px_rgba(23,61,50,0.14)]"
+              className="h-auto w-full select-none object-contain object-bottom drop-shadow-[0_18px_38px_rgba(22,38,59,0.14)]"
             />
             {/* Soft bottom edge mist so the waist never shows a hard horizontal cut */}
             <div
@@ -172,135 +172,29 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          PROCEDURES
-          Mobile: stacked single-column cards
-          Tablet: 2-col grid
-          Desktop: 5-col grid
-      ══════════════════════════════════════════ */}
-      <section className="relative w-full overflow-hidden bg-forest-deep py-16 md:py-24 lg:py-28">
-        <div className="absolute inset-0 opacity-[.04]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #b99a65 1px, transparent 0)", backgroundSize: "32px 32px" }} />
-
-        <RevealOnScroll className="relative wrap">
-          <div className="lux-label mb-4 text-gold/70">Our Specialisations</div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-8 md:mb-12">
-            <h2 className="h-section text-ivory max-w-xl">
-              Procedures for the face, breast,<br className="hidden sm:block" /> body, hair and skin
-            </h2>
-            <Link href="/services" className="btn btn-line-light self-start shrink-0 text-sm">
-              All procedures →
-            </Link>
-          </div>
-
-          {/* Category cards — responsive grid with luxury photo thumbnails (Speech Studio style) */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {CATEGORIES.map((cat) => (
-              <Link
-                key={cat.name}
-                href={`/services#${slugify(cat.name)}`}
-                className="glass-card group block overflow-hidden rounded-2xl border border-white/10 bg-forest-deep/90 md:bg-forest-deep/60 md:backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 transform-gpu hover:border-gold/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
-              >
-                {/* Photo Thumbnail */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-forest/40 transform-gpu">
-                  <SafeImage
-                    src={cat.image}
-                    alt={cat.name}
-                    priority={false}
-                    sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover object-center w-full h-full transition-transform duration-700 ease-out group-hover:scale-105 transform-gpu"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/30 to-transparent opacity-80 group-hover:opacity-65 transition-opacity" />
-                  
-                  {/* Floating Category Badge (Speech Studio style) */}
-                  <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-forest-deep/90 px-2.5 py-0.5 text-[11px] font-medium text-ivory md:backdrop-blur-sm border border-white/15 shadow-sm transform-gpu">
-                    <span style={{ color: cat.accent }}>{cat.glyph}</span>
-                    <span className="font-sans tracking-wide text-ivory/90">{cat.name}</span>
-                  </div>
-                </div>
-
-                {/* Card Body */}
-                <div className="p-4 md:p-5">
-                  <h3 className="font-display text-base md:text-lg text-ivory leading-tight mb-2.5 group-hover:text-gold transition-colors">
-                    {cat.name}
-                  </h3>
-                  <div className="h-px mb-3" style={{ background: `linear-gradient(90deg, ${cat.accent}60, transparent)` }} />
-
-                  {/* Procedure list */}
-                  <ul className="grid grid-cols-1 gap-y-1.5 mb-4">
-                    {cat.procs.slice(0, 4).map((p) => (
-                      <li key={p} className="flex items-center gap-2 text-xs text-ivory/60 group-hover:text-ivory/80 transition-colors">
-                        <span className="h-1 w-1 rounded-full flex-shrink-0" style={{ background: cat.accent }} />
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Explore Link */}
-                  <div
-                    className="flex items-center gap-1.5 text-xs font-semibold tracking-wider transition-all group-hover:gap-2.5"
-                    style={{ color: cat.accent }}
-                  >
-                    <span>Explore procedures</span>
-                    <span className="transition-transform group-hover:translate-x-1">→</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          {/* SEO detailed list */}
-          <div className="mt-14 divide-y divide-ivory/8 border-y border-ivory/8">
-            {categories.map((cat) => (
-              <div key={cat} id={slugify(cat)} className="py-7 md:grid md:grid-cols-[12rem_1fr] md:gap-8">
-                <h3 className="font-display text-lg text-gold/80 mb-4 md:mb-0">{cat}</h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
-                  {byCategory(cat).map((s) => (
-                    <li key={s.slug}>
-                      <Link href={`/services/${s.slug}`} className="group block min-h-10">
-                        <span className="font-display text-base md:text-lg text-ivory group-hover:text-gold transition-colors">
-                          {s.name}
-                        </span>
-                        <span className="mt-0.5 block text-xs md:text-sm leading-snug text-ivory/45">
-                          {s.short}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </RevealOnScroll>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          ABOUT — Doctor credentials
-          Mobile: stacked
-          Tablet+: side by side
-      ══════════════════════════════════════════ */}
+      {/* 01 · Meet Dr. Sharmistha — elevated right after hero for instant surgical trust */}
       <section className="bg-ivory py-16 md:py-24 lg:py-28 w-full overflow-hidden">
         <RevealOnScroll className="wrap">
           <div className="grid gap-10 md:grid-cols-2 md:items-center md:gap-14 lg:gap-20">
-
-            {/* Surgeon in Operating Theatre — hidden on mobile, shown md+ */}
-            <div className="relative hidden md:block">
-              <div className="relative h-72 md:h-80 lg:h-96 overflow-hidden rounded-sm shadow-xl bg-sage">
+            {/* Surgeon in Operating Theatre */}
+            <div className="relative">
+              <div className="relative aspect-[4/3] sm:aspect-auto sm:h-80 lg:h-[27rem] overflow-hidden rounded-lg shadow-[0_20px_50px_rgba(22,38,59,0.12)] bg-sage">
                 <SafeImage
                   src="/assets/img_9318.webp"
                   alt="Dr. Sharmistha Bhattacharyya in operating theatre with anaesthesia monitor"
-                  sizes="(min-width:1024px) 42vw, 48vw"
+                  sizes="(min-width:1024px) 42vw, 90vw"
                   className="object-cover object-[center_30%]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-forest/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/35 to-transparent" />
               </div>
-              <div className="glass-card-light absolute -bottom-5 -right-5 px-5 py-4 border border-forest/10 shadow-lg">
-                <div className="font-display text-2xl text-forest">10+</div>
-                <div className="text-sm text-stone">Years of practice</div>
+              <div className="glass-card-light absolute -bottom-5 right-4 sm:-right-5 px-5 py-4 rounded-lg border border-forest/10 shadow-[0_12px_32px_rgba(22,38,59,0.12)]">
+                <div className="font-display text-2xl text-forest leading-none">10+</div>
+                <div className="text-xs text-stone mt-1 font-medium">Years of surgical craft</div>
               </div>
             </div>
 
-            {/* Text */}
-            <div>
+            {/* First-person editorial story */}
+            <div className="pt-4 md:pt-0">
               <div className="lux-label mb-5" style={{ color: "var(--color-gold-deep)" }}>Meet Dr. Sharmistha</div>
               <h2 className="h-section text-forest">
                 Why I stay with you for every step of your care
@@ -316,13 +210,13 @@ export default function Home() {
                   { label: "Approach",      value: "1:1 Private" },
                   { label: "Reviews",       value: `${c.reviews} on Google` },
                 ].map(({ label, value }) => (
-                  <div key={label} className="rounded-sm bg-sage/60 px-3 py-3 md:px-4 md:py-4 border border-forest/8">
+                  <div key={label} className="rounded-md bg-white px-3.5 py-3.5 md:px-4 md:py-4 border border-forest/10 shadow-[0_4px_16px_rgba(22,38,59,0.04)]">
                     <div className="text-[10px] md:text-xs text-stone uppercase tracking-wider font-medium">{label}</div>
                     <div className="mt-1 font-display text-lg md:text-xl text-forest">{value}</div>
                   </div>
                 ))}
               </div>
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/about-dr-sharmistha" className="btn btn-forest">Read my story</Link>
                 <Link href="/book-consultation" className="btn btn-line">Book 1:1 consultation</Link>
               </div>
@@ -331,9 +225,7 @@ export default function Home() {
         </RevealOnScroll>
       </section>
 
-      {/* ══════════════════════════════════════════
-          VERIFIED CREDENTIALS & CERTIFICATES
-      ══════════════════════════════════════════ */}
+      {/* 02 · Verified credentials & certificates */}
       <section id="credentials" className="bg-sage border-y border-forest/10 w-full py-14 md:py-20 overflow-hidden">
         <RevealOnScroll className="wrap">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
@@ -357,41 +249,168 @@ export default function Home() {
         </RevealOnScroll>
       </section>
 
-      {/* ══════════════════════════════════════════
-          WHY US — Glassmorphic pillars
-      ══════════════════════════════════════════ */}
-      <section className="section-contain relative w-full overflow-hidden bg-forest py-16 md:py-24 lg:py-28">
-        <div className="absolute inset-0 opacity-[.06]" style={{ backgroundImage: "repeating-linear-gradient(-45deg, #b99a65 0, #b99a65 1px, transparent 0, transparent 50%)", backgroundSize: "28px 28px" }} />
-        <div className="absolute inset-0 bg-gradient-to-br from-forest-deep/50 via-transparent to-forest-deep/30" />
+      {/* 03 · Procedures showcase — Midnight Navy editorial contrast band */}
+      <section className="relative w-full overflow-hidden bg-forest-deep py-16 md:py-24 lg:py-28">
+        <div className="absolute inset-0 opacity-[.04]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #c6a97a 1px, transparent 0)", backgroundSize: "32px 32px" }} />
+        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-gold/45 to-transparent" />
 
         <RevealOnScroll className="relative wrap">
-          <div className="lux-label mb-4 text-gold/70">Why patients choose us</div>
-          <h2 className="h-section text-ivory max-w-2xl mb-10 md:mb-14">
-            One surgeon for every consultation, operation and follow-up
-          </h2>
+          <div className="lux-label mb-4 text-gold/80">Our Specialisations</div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-8 md:mb-12">
+            <h2 className="h-section text-ivory max-w-xl">
+              Procedures for the face, breast,<br className="hidden sm:block" /> body, hair and skin
+            </h2>
+            <Link href="/services" className="btn btn-line-light self-start shrink-0 text-sm">
+              All procedures →
+            </Link>
+          </div>
 
-          {/* 1-col mobile, 2-col sm+  */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {pillars.map((p, i) => (
-              <div key={p.t} className="glass-card p-6 md:p-8 group">
-                <div className="flex items-center gap-4 mb-4">
-                  <span className="font-display text-4xl text-gold/15 leading-none select-none">0{i + 1}</span>
-                  <div className="h-px flex-1 bg-gradient-to-r from-gold/30 to-transparent" />
+          {/* Category cards */}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {CATEGORIES.map((cat) => (
+              <Link
+                key={cat.name}
+                href={`/services#${slugify(cat.name)}`}
+                className="glass-card group block overflow-hidden rounded-xl border border-white/10 bg-forest-deep/90 md:bg-forest-deep/60 md:backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 transform-gpu hover:border-gold/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-forest/40 transform-gpu">
+                  <SafeImage
+                    src={cat.image}
+                    alt={cat.name}
+                    priority={false}
+                    sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover object-center w-full h-full transition-transform duration-700 ease-out group-hover:scale-105 transform-gpu"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/30 to-transparent opacity-80 group-hover:opacity-65 transition-opacity" />
+                  <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-forest-deep/90 px-2.5 py-0.5 text-[11px] font-medium text-ivory md:backdrop-blur-sm border border-white/15 shadow-sm transform-gpu">
+                    <span style={{ color: cat.accent }}>{cat.glyph}</span>
+                    <span className="font-sans tracking-wide text-ivory/90">{cat.name}</span>
+                  </div>
                 </div>
-                <h3 className="font-display text-xl text-ivory mb-3 group-hover:text-gold transition-colors duration-300">{p.t}</h3>
-                <p className="text-sm md:text-base text-ivory/55 leading-relaxed group-hover:text-ivory/70 transition-colors duration-300">{p.d}</p>
+
+                <div className="p-4 md:p-5">
+                  <h3 className="font-display text-base md:text-lg text-ivory leading-tight mb-2.5 group-hover:text-gold transition-colors">
+                    {cat.name}
+                  </h3>
+                  <div className="h-px mb-3" style={{ background: `linear-gradient(90deg, ${cat.accent}60, transparent)` }} />
+                  <ul className="grid grid-cols-1 gap-y-1.5 mb-4">
+                    {cat.procs.slice(0, 4).map((p) => (
+                      <li key={p} className="flex items-center gap-2 text-xs text-ivory/65 group-hover:text-ivory/85 transition-colors">
+                        <span className="h-1 w-1 rounded-full flex-shrink-0" style={{ background: cat.accent }} />
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div
+                    className="flex items-center gap-1.5 text-xs font-semibold tracking-wider transition-all group-hover:gap-2.5"
+                    style={{ color: cat.accent }}
+                  >
+                    <span>Explore procedures</span>
+                    <span className="transition-transform group-hover:translate-x-1">→</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* SEO detailed list */}
+          <div className="mt-14 divide-y divide-ivory/10 border-y border-ivory/10">
+            {categories.map((cat) => (
+              <div key={cat} id={slugify(cat)} className="py-7 md:grid md:grid-cols-[12rem_1fr] md:gap-8">
+                <h3 className="font-display text-lg text-gold/85 mb-4 md:mb-0">{cat}</h3>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
+                  {byCategory(cat).map((s) => (
+                    <li key={s.slug}>
+                      <Link href={`/services/${s.slug}`} className="group block min-h-10">
+                        <span className="font-display text-base md:text-lg text-ivory group-hover:text-gold transition-colors">
+                          {s.name}
+                        </span>
+                        <span className="mt-0.5 block text-xs md:text-sm leading-snug text-ivory/50">
+                          {s.short}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
-          <Link href="/about-dr-sharmistha" className="btn btn-line-light mt-10 inline-flex">Read about Dr. Sharmistha</Link>
         </RevealOnScroll>
       </section>
 
-      {/* ══════════════════════════════════════════
-          PATIENT JOURNEY — Timeline
-          Mobile: single col with compact cards
-          Desktop: sticky left + right timeline
-      ══════════════════════════════════════════ */}
+      {/* 04 · Why patients choose us — airy cream editorial cards */}
+      <section className="section-contain bg-ivory w-full py-16 md:py-24 lg:py-28">
+        <RevealOnScroll className="wrap">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-10 md:mb-14">
+            <div className="max-w-2xl">
+              <div className="lux-label mb-4" style={{ color: "var(--color-gold-deep)" }}>Why patients choose us</div>
+              <h2 className="h-section text-forest">
+                One surgeon for every consultation, operation and follow-up
+              </h2>
+            </div>
+            <Link href="/about-dr-sharmistha" className="btn btn-line self-start shrink-0">Read about Dr. Sharmistha</Link>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {pillars.map((p, i) => (
+              <div
+                key={p.t}
+                className="group rounded-lg border border-forest/10 bg-white p-6 md:p-7 shadow-[0_8px_28px_rgba(22,38,59,0.05)] transition-all duration-300 hover:-translate-y-1 hover:border-gold/60 hover:shadow-[0_18px_40px_rgba(22,38,59,0.09)]"
+              >
+                <div className="flex items-center gap-4 mb-4">
+                  <span className="font-display text-3xl text-gold/75 leading-none select-none">0{i + 1}</span>
+                  <div className="h-px flex-1 bg-gradient-to-r from-gold/45 to-transparent" />
+                </div>
+                <h3 className="font-display text-xl text-forest mb-2.5 group-hover:text-gold-deep transition-colors duration-300">{p.t}</h3>
+                <p className="text-sm text-stone leading-relaxed">{p.d}</p>
+              </div>
+            ))}
+          </div>
+        </RevealOnScroll>
+      </section>
+
+      {/* 05 · Patient stories — Midnight Navy cinema band */}
+      <section className="section-contain relative w-full overflow-hidden bg-forest-deep py-16 md:py-24 lg:py-28">
+        <div className="absolute inset-0 opacity-[.05]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #c6a97a 1px, transparent 0)", backgroundSize: "24px 24px" }} />
+        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-gold/45 to-transparent" />
+
+        <RevealOnScroll className="relative wrap">
+          <div className="lux-label mb-4 text-gold/75">Patient stories</div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10 md:mb-14">
+            <h2 className="h-section text-ivory max-w-xl">What patients say</h2>
+            <div className="glass-card inline-flex items-center gap-4 px-4 py-3 self-start sm:self-auto flex-shrink-0 rounded-lg">
+              <div>
+                <div className="flex gap-0.5 text-gold text-sm leading-none">★★★★★</div>
+                <div className="text-[11px] text-ivory/55 mt-1">{c.reviews} verified · Google</div>
+              </div>
+              <div className="font-display text-3xl text-gold leading-none">{c.rating}</div>
+            </div>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {testimonials.map((t) => (
+              <figure key={t.n} className="glass-card rounded-xl p-6 md:p-7 flex flex-col">
+                <div className="flex gap-0.5 text-gold text-sm mb-4">★★★★★</div>
+                <blockquote className="font-display text-base md:text-lg leading-relaxed text-ivory/90 flex-1">
+                  &ldquo;{t.q}&rdquo;
+                </blockquote>
+                <div className="gold-line my-4" />
+                <figcaption className="flex items-center gap-3">
+                  <div className="grid size-9 place-items-center rounded-full border border-gold/35 font-display text-gold text-sm bg-gradient-to-br from-gold/20 to-gold/5">
+                    {t.n[0]}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-ivory leading-none">{t.n}</div>
+                    <div className="text-xs text-ivory/50 mt-1">{t.p} · {t.l}</div>
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </RevealOnScroll>
+      </section>
+
+      {/* 06 · Patient journey — airy cream sticky timeline */}
       <section className="section-contain bg-ivory w-full py-16 md:py-24 lg:py-28">
         <RevealOnScroll className="wrap">
           <div className="grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
@@ -400,66 +419,22 @@ export default function Home() {
               <h2 className="h-section text-forest">Your path, from first call to final review</h2>
               <div className="gold-line mt-5 mb-5 max-w-[8rem]" />
               <p className="text-stone leading-relaxed text-sm md:text-base">Seven steps, in order, with no pressure to commit at any point.</p>
-              <Link href="/book-consultation" className="btn btn-gold mt-7 inline-flex">Begin your journey</Link>
+              <Link href="/book-consultation" className="btn btn-forest mt-7 inline-flex">Begin your journey</Link>
             </div>
 
-            <ol className="relative pl-8 md:pl-10 border-l-2 border-gold/30">
+            <ol className="relative pl-8 md:pl-10 border-l-2 border-gold/35">
               {journey.map(([t, d], i) => (
                 <li key={t} className="relative pb-6 last:pb-0 group">
-                  <div className="absolute -left-[2.4rem] md:-left-[2.6rem] flex size-9 md:size-10 items-center justify-center rounded-full bg-ivory border-2 border-gold/40 shadow-sm group-hover:border-gold group-hover:bg-forest-deep transition-all duration-300">
-                    <span className="font-display text-sm text-gold">{i + 1}</span>
+                  <div className="absolute -left-[2.4rem] md:-left-[2.6rem] flex size-9 md:size-10 items-center justify-center rounded-full bg-ivory border-2 border-gold/50 shadow-sm group-hover:border-gold group-hover:bg-forest transition-all duration-300">
+                    <span className="font-display text-sm text-forest group-hover:text-gold transition-colors">{i + 1}</span>
                   </div>
-                  <div className="glass-card-light border border-forest/8 px-4 py-4 md:px-5 md:py-5 ml-2 group-hover:border-gold/30 transition-colors">
+                  <div className="rounded-lg border border-forest/10 bg-white px-4 py-4 md:px-6 md:py-5 ml-2 shadow-[0_6px_22px_rgba(22,38,59,0.04)] group-hover:border-gold/45 transition-colors">
                     <h3 className="font-display text-base md:text-xl text-forest">{t}</h3>
                     <p className="mt-1.5 text-xs md:text-base text-stone leading-relaxed">{d}</p>
                   </div>
                 </li>
               ))}
             </ol>
-          </div>
-        </RevealOnScroll>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          TESTIMONIALS — Glass cards
-      ══════════════════════════════════════════ */}
-      <section className="section-contain relative w-full overflow-hidden bg-forest-deep py-16 md:py-24 lg:py-28">
-        <div className="absolute inset-0 opacity-[.05]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #b99a65 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-gold/40 to-transparent" />
-
-        <RevealOnScroll className="relative wrap">
-          <div className="lux-label mb-4 text-gold/60">Patient stories</div>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10 md:mb-14">
-            <h2 className="h-section text-ivory max-w-xl">What patients say</h2>
-            <div className="glass-card inline-flex items-center gap-4 px-4 py-3 self-start sm:self-auto flex-shrink-0">
-              <div>
-                <div className="flex gap-0.5 text-gold text-sm leading-none">★★★★★</div>
-                <div className="text-[11px] text-ivory/45 mt-1">{c.reviews} verified · Google</div>
-              </div>
-              <div className="font-display text-3xl text-gold leading-none">{c.rating}</div>
-            </div>
-          </div>
-
-          {/* 1-col mobile, 3-col lg */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {testimonials.map((t) => (
-              <figure key={t.n} className="glass-card p-5 md:p-7 flex flex-col">
-                <div className="flex gap-0.5 text-gold text-sm mb-4">★★★★★</div>
-                <blockquote className="font-display text-base md:text-lg leading-relaxed text-ivory/90 flex-1">
-                  &ldquo;{t.q}&rdquo;
-                </blockquote>
-                <div className="gold-line my-4" />
-                <figcaption className="flex items-center gap-3">
-                  <div className="grid size-9 place-items-center rounded-full border border-gold/30 font-display text-gold text-sm bg-gradient-to-br from-gold/20 to-gold/5">
-                    {t.n[0]}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-ivory leading-none">{t.n}</div>
-                    <div className="text-xs text-ivory/40 mt-1">{t.p} · {t.l}</div>
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
           </div>
         </RevealOnScroll>
       </section>
@@ -581,10 +556,8 @@ export default function Home() {
         </RevealOnScroll>
       </section>
 
-      {/* ══════════════════════════════════════════
-          FEATURED PATIENT GUIDES — Editorial SEO Hub
-      ══════════════════════════════════════════ */}
-      <section className="section-contain bg-ivory w-full border-t border-forest/10 py-14 md:py-20">
+      {/* Featured patient guides */}
+      <section className="section-contain bg-sage w-full border-t border-forest/10 py-14 md:py-20">
         <RevealOnScroll className="wrap">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8 md:mb-12">
             <div>
@@ -635,10 +608,8 @@ export default function Home() {
         </RevealOnScroll>
       </section>
 
-      {/* ══════════════════════════════════════════
-          FAQ
-      ══════════════════════════════════════════ */}
-      <section className="section-contain bg-sage w-full py-16 md:py-24 lg:py-28">
+      {/* FAQ */}
+      <section className="section-contain bg-ivory w-full py-16 md:py-24 lg:py-28">
         <RevealOnScroll className="wrap">
           <div className="lux-label mb-4" style={{ color: "var(--color-gold-deep)" }}>Common questions</div>
           <h2 className="h-section mb-8 md:mb-12 max-w-2xl text-forest">Questions patients ask first</h2>

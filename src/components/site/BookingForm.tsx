@@ -132,7 +132,7 @@ export function BookingForm({
       waitForGateway = true;
       new window.Razorpay!({
         key: o.keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: "Dr. Sharmistha Bhattacharyya",
-        description: "Online consultation fee", prefill: { name: f.name, email: f.email, contact: f.phone }, theme: { color: "#173D32" },
+        description: "Online consultation fee", prefill: { name: f.name, email: f.email, contact: f.phone }, theme: { color: "#16263b" },
         handler: (resp: Record<string, string>) => verify(resp).catch((x) => setErr(x.message)).finally(() => setBusy(false)),
         modal: { ondismiss: () => setBusy(false) },
       }).open();

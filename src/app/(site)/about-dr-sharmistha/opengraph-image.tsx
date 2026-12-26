@@ -13,7 +13,7 @@ export default async function Image() {
           height: "630px",
           display: "flex",
           flexDirection: "column",
-          backgroundColor: "#0f2b23",
+          backgroundColor: "#0e1a2b",
           fontFamily: "Georgia, 'Times New Roman', serif",
           position: "relative",
           overflow: "hidden",
@@ -27,7 +27,7 @@ export default async function Image() {
             width: "520px",
             height: "520px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(185,154,101,0.08) 0%, transparent 65%)",
+            background: "radial-gradient(circle, rgba(198,169,122,0.08) 0%, transparent 65%)",
             display: "flex",
           }}
         />
@@ -35,7 +35,7 @@ export default async function Image() {
           style={{
             width: "100%",
             height: "2px",
-            background: "linear-gradient(90deg, transparent 0%, #b99a65 30%, #c8ab78 50%, #b99a65 70%, transparent 100%)",
+            background: "linear-gradient(90deg, transparent 0%, #c6a97a 30%, #d6bd92 50%, #c6a97a 70%, transparent 100%)",
             display: "flex",
           }}
         />
@@ -50,30 +50,30 @@ export default async function Image() {
           <div
             style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "32px" }}
           >
-            <div style={{ width: "24px", height: "1px", background: "#b99a65", display: "flex" }} />
+            <div style={{ width: "24px", height: "1px", background: "#c6a97a", display: "flex" }} />
             <span
               style={{
                 fontSize: "13px",
                 fontFamily: "Arial, sans-serif",
                 letterSpacing: "4px",
                 textTransform: "uppercase",
-                color: "#b99a65",
+                color: "#c6a97a",
                 fontWeight: 600,
               }}
             >
               Meet the Surgeon
             </span>
-            <div style={{ width: "24px", height: "1px", background: "#b99a65", display: "flex" }} />
+            <div style={{ width: "24px", height: "1px", background: "#c6a97a", display: "flex" }} />
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginBottom: "24px" }}>
-            <div style={{ fontSize: "88px", color: "#f7f4ed", fontWeight: 300, letterSpacing: "-2.5px", lineHeight: 1.0 }}>
+            <div style={{ fontSize: "88px", color: "#f9f6f0", fontWeight: 300, letterSpacing: "-2.5px", lineHeight: 1.0 }}>
               About Dr.
             </div>
-            <div style={{ fontSize: "88px", color: "#f7f4ed", fontWeight: 300, letterSpacing: "-2.5px", lineHeight: 1.0 }}>
+            <div style={{ fontSize: "88px", color: "#f9f6f0", fontWeight: 300, letterSpacing: "-2.5px", lineHeight: 1.0 }}>
               Sharmistha
             </div>
           </div>
-          <div style={{ width: "80px", height: "1px", background: "linear-gradient(90deg, #b99a65, transparent)", marginBottom: "24px", display: "flex" }} />
+          <div style={{ width: "80px", height: "1px", background: "linear-gradient(90deg, #c6a97a, transparent)", marginBottom: "24px", display: "flex" }} />
           <div
             style={{
               fontSize: "24px",
@@ -93,14 +93,14 @@ export default async function Image() {
               alignItems: "center",
               justifyContent: "space-between",
               paddingTop: "20px",
-              borderTop: "1px solid rgba(185,154,101,0.15)",
+              borderTop: "1px solid rgba(198,169,122,0.15)",
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-              <div style={{ fontSize: "18px", fontFamily: "Arial, sans-serif", color: "#f7f4ed", fontWeight: 600, display: "flex" }}>
+              <div style={{ fontSize: "18px", fontFamily: "Arial, sans-serif", color: "#f9f6f0", fontWeight: 600, display: "flex" }}>
                 Dr. Sharmistha Bhattacharyya
               </div>
-              <div style={{ fontSize: "14px", fontFamily: "Arial, sans-serif", color: "#b99a65", display: "flex" }}>
+              <div style={{ fontSize: "14px", fontFamily: "Arial, sans-serif", color: "#c6a97a", display: "flex" }}>
                 Plastic &amp; Aesthetic Surgeon · drsharmisthabhattacharyya.com
               </div>
             </div>
@@ -110,7 +110,7 @@ export default async function Image() {
         <div
           style={{
             width: "100%", height: "2px",
-            background: "linear-gradient(90deg, transparent 0%, #b99a65 30%, #c8ab78 50%, #b99a65 70%, transparent 100%)",
+            background: "linear-gradient(90deg, transparent 0%, #c6a97a 30%, #d6bd92 50%, #c6a97a 70%, transparent 100%)",
             display: "flex",
           }}
         />

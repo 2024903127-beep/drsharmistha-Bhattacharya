@@ -53,7 +53,7 @@ export function RouteProgressBar() {
       className="fixed top-0 left-0 right-0 z-[99999] h-[2.5px] pointer-events-none overflow-hidden"
     >
       <div
-        className="h-full bg-gradient-to-r from-gold/60 via-gold to-[#f0deb4] shadow-[0_0_12px_rgba(185,154,101,0.9)] transition-all duration-300 ease-out"
+        className="h-full bg-gradient-to-r from-gold/60 via-gold to-[#f0deb4] shadow-[0_0_12px_rgba(198,169,122,0.9)] transition-all duration-300 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>

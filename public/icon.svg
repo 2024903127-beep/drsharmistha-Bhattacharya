@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
     <radialGradient id="sb-em-bg" cx="38%" cy="30%" r="72%">
-      <stop offset="0%" stop-color="#1e5141"/>
-      <stop offset="56%" stop-color="#13382d"/>
-      <stop offset="100%" stop-color="#0a2019"/>
+      <stop offset="0%" stop-color="#243b59"/>
+      <stop offset="56%" stop-color="#142338"/>
+      <stop offset="100%" stop-color="#0b1524"/>
     </radialGradient>
     <linearGradient id="sb-gold" x1="14%" y1="10%" x2="88%" y2="92%">
-      <stop offset="0%" stop-color="#f7e6c0"/>
-      <stop offset="32%" stop-color="#dfc082"/>
-      <stop offset="68%" stop-color="#be9854"/>
-      <stop offset="100%" stop-color="#eed69e"/>
+      <stop offset="0%" stop-color="#f5e6c8"/>
+      <stop offset="32%" stop-color="#dec394"/>
+      <stop offset="68%" stop-color="#c1a06c"/>
+      <stop offset="100%" stop-color="#ecd8b3"/>
     </linearGradient>
     <linearGradient id="sb-spine" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#faedcf"/>
-      <stop offset="48%" stop-color="#e3c588"/>
-      <stop offset="100%" stop-color="#b89250"/>
+      <stop offset="0%" stop-color="#f8edd6"/>
+      <stop offset="48%" stop-color="#e3c99b"/>
+      <stop offset="100%" stop-color="#b89763"/>
     </linearGradient>
   </defs>
   <circle cx="60" cy="60" r="56" fill="url(#sb-em-bg)"/>

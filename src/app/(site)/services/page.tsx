@@ -41,7 +41,7 @@ export default function Services() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 60% 80% at 80% 50%, rgba(185,154,101,.08) 0%, transparent 70%), radial-gradient(ellipse 40% 60% at 10% 100%, rgba(23,61,50,.6) 0%, transparent 70%)",
+              "radial-gradient(ellipse 60% 80% at 80% 50%, rgba(198,169,122,.08) 0%, transparent 70%), radial-gradient(ellipse 40% 60% at 10% 100%, rgba(22,38,59,.6) 0%, transparent 70%)",
           }}
         />
         {/* Top gold line */}

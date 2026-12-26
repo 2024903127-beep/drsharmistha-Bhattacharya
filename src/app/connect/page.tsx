@@ -123,7 +123,7 @@ export default function ConnectPage() {
         <div className="grid gap-6 lg:grid-cols-[0.86fr_1.14fr] lg:items-start lg:gap-8">
           {/* ── Left Column: Doctor Portrait, Credentials & Save Contact ── */}
           <aside className="lg:sticky lg:top-6">
-            <div className="overflow-hidden rounded-2xl border border-gold/30 bg-white shadow-[0_14px_40px_rgba(15,43,35,0.12)]">
+            <div className="overflow-hidden rounded-2xl border border-gold/30 bg-white shadow-[0_14px_40px_rgba(14,26,43,0.12)]">
               <div className="h-1.5 w-full bg-gradient-to-r from-forest-deep via-gold to-forest" />
 
               <div className="p-5 sm:p-6">
@@ -210,7 +210,7 @@ export default function ConnectPage() {
               {/* 1. MOST IMPORTANT: 1:1 Consultation Booking Link */}
               <Link
                 href="/book-consultation"
-                className="btn-gold group flex min-h-[5.25rem] w-full items-center justify-between gap-4 rounded-2xl border border-[#8f713e]/40 px-5 py-4 text-left shadow-[0_12px_32px_rgba(185,154,101,0.34)] transition-transform duration-200 hover:-translate-y-0.5 sm:px-6"
+                className="btn-gold group flex min-h-[5.25rem] w-full items-center justify-between gap-4 rounded-2xl border border-[#8f713e]/40 px-5 py-4 text-left shadow-[0_12px_32px_rgba(198,169,122,0.34)] transition-transform duration-200 hover:-translate-y-0.5 sm:px-6"
               >
                 <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
                   <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-forest-deep text-gold shadow-inner">
@@ -241,7 +241,7 @@ export default function ConnectPage() {
                 href={site.connect.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex min-h-[4.75rem] w-full items-center justify-between gap-4 rounded-2xl border border-gold/30 bg-forest px-5 py-4 text-ivory shadow-[0_10px_28px_rgba(15,43,35,0.2)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest-deep hover:border-gold sm:px-6"
+                className="group flex min-h-[4.75rem] w-full items-center justify-between gap-4 rounded-2xl border border-gold/30 bg-forest px-5 py-4 text-ivory shadow-[0_10px_28px_rgba(14,26,43,0.2)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest-deep hover:border-gold sm:px-6"
               >
                 <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
                   <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#25D366] text-white shadow-sm">

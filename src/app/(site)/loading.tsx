@@ -7,17 +7,17 @@ export default function SiteLoading() {
       {/* ── Hero skeleton ── */}
       <div
         className="relative flex min-h-[85vh] w-full flex-col items-center justify-center gap-10 px-5 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24"
-        style={{ background: "linear-gradient(135deg, #0f2b23 0%, #173d32 55%, #1a4a3c 100%)" }}
+        style={{ background: "linear-gradient(135deg, #0e1a2b 0%, #16263b 55%, #1f3552 100%)" }}
       >
         {/* Left text block */}
         <div className="flex w-full max-w-xl flex-col gap-4 md:gap-5">
-          <div className="h-2.5 w-28 rounded-full" style={{ background: "rgba(185,154,101,.18)", animation: "shimmer-gold 1.6s infinite" }} />
+          <div className="h-2.5 w-28 rounded-full" style={{ background: "rgba(198,169,122,.18)", animation: "shimmer-gold 1.6s infinite" }} />
           <div className="h-14 w-full rounded" style={{ background: "rgba(247,244,237,.07)", animation: "shimmer-gold 1.6s infinite .05s" }} />
           <div className="h-14 w-4/5 rounded" style={{ background: "rgba(247,244,237,.05)", animation: "shimmer-gold 1.6s infinite .1s" }} />
           <div className="mt-2 h-4 w-full rounded" style={{ background: "rgba(247,244,237,.04)", animation: "shimmer-gold 1.6s infinite .15s" }} />
           <div className="h-4 w-3/4 rounded" style={{ background: "rgba(247,244,237,.04)", animation: "shimmer-gold 1.6s infinite .2s" }} />
           <div className="mt-4 flex gap-3">
-            <div className="h-12 w-48 rounded-full" style={{ background: "rgba(185,154,101,.22)", animation: "shimmer-gold 1.6s infinite .25s" }} />
+            <div className="h-12 w-48 rounded-full" style={{ background: "rgba(198,169,122,.22)", animation: "shimmer-gold 1.6s infinite .25s" }} />
             <div className="h-12 w-40 rounded-full" style={{ background: "rgba(247,244,237,.06)", animation: "shimmer-gold 1.6s infinite .3s" }} />
           </div>
         </div>
@@ -39,19 +39,19 @@ export default function SiteLoading() {
       {/* ── Monogram crest centered ── */}
       <div className="fixed inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
         <div className="relative mb-5 flex size-16 items-center justify-center">
-          <div className="absolute inset-[-6px] rounded-full border border-[rgba(185,154,101,.4)] animate-ping opacity-60" />
+          <div className="absolute inset-[-6px] rounded-full border border-[rgba(198,169,122,.4)] animate-ping opacity-60" />
           <BrandMark className="relative size-16 drop-shadow-[0_12px_26px_rgba(0,0,0,0.45)]" />
         </div>
         <div className="font-display text-lg text-[rgba(247,244,237,.9)] tracking-tight mb-1 text-center">
           Dr. Sharmistha Bhattacharyya
         </div>
-        <div className="text-[10px] font-semibold tracking-[0.22em] uppercase text-[rgba(185,154,101,.7)] mb-5 text-center">
+        <div className="text-[10px] font-semibold tracking-[0.22em] uppercase text-[rgba(198,169,122,.7)] mb-5 text-center">
           Plastic &amp; Aesthetic Surgery · AIIMS
         </div>
         <div className="flex items-center gap-2">
-          <div className="size-1.5 rounded-full bg-[#b99a65] animate-bounce [animation-delay:-0.3s]" />
-          <div className="size-1.5 rounded-full bg-[#b99a65] animate-bounce [animation-delay:-0.15s]" />
-          <div className="size-1.5 rounded-full bg-[#b99a65] animate-bounce" />
+          <div className="size-1.5 rounded-full bg-[#c6a97a] animate-bounce [animation-delay:-0.3s]" />
+          <div className="size-1.5 rounded-full bg-[#c6a97a] animate-bounce [animation-delay:-0.15s]" />
+          <div className="size-1.5 rounded-full bg-[#c6a97a] animate-bounce" />
         </div>
       </div>
 

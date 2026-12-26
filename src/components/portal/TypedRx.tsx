@@ -537,10 +537,10 @@ export function TypedRx({
     const isDischarge = targetMode === "discharge";
 
     const drawHeader = (cont = false) => {
-      doc.setFillColor(23, 61, 50); // Forest green accent bar
+      doc.setFillColor(22, 38, 59); // Forest green accent bar
       doc.rect(0, 0, PAGE_W, 4, "F");
 
-      doc.setTextColor(23, 61, 50);
+      doc.setTextColor(22, 38, 59);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(15);
       doc.text(pdfSafe(doctor), MARGIN, 15);
@@ -557,7 +557,7 @@ export function TypedRx({
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
-      doc.setTextColor(80, 90, 86);
+      doc.setTextColor(89, 98, 112);
       doc.text(
         "MBBS, MS (Surgery), MCh Plastic & Aesthetic Surgery (AIIMS New Delhi)  |  ISAPS | IAAPS | APSI",
         MARGIN,
@@ -570,22 +570,22 @@ export function TypedRx({
       );
 
       // Gold accent line
-      doc.setDrawColor(185, 154, 101);
+      doc.setDrawColor(198, 169, 122);
       doc.setLineWidth(0.6);
       doc.line(MARGIN, 28, PAGE_W - MARGIN, 28);
 
       if (!cont) {
         const bannerH = isDischarge ? 21 : 14;
-        doc.setFillColor(246, 248, 246);
+        doc.setFillColor(244, 241, 234);
         doc.roundedRect(MARGIN, 31, CONTENT_W, bannerH, 2, 2, "F");
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
-        doc.setTextColor(20, 30, 26);
+        doc.setTextColor(27, 34, 44);
         doc.text(pdfSafe(`Patient: ${patient}`), MARGIN + 3, 37);
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8.5);
-        doc.setTextColor(75, 85, 80);
+        doc.setTextColor(82, 91, 104);
         doc.text(
           pdfSafe(
             isDischarge
@@ -605,7 +605,7 @@ export function TypedRx({
         if (isDischarge) {
           doc.setFont("helvetica", "bold");
           doc.setFontSize(8.5);
-          doc.setTextColor(23, 61, 50);
+          doc.setTextColor(22, 38, 59);
           doc.text(
             pdfSafe(`Date of Surgery: ${formatDisplayDate(dateOfSurgery) || "—"}`),
             MARGIN + 3,
@@ -637,11 +637,11 @@ export function TypedRx({
 
     const writeSectionTitle = (title: string) => {
       ensureSpace(12);
-      doc.setFillColor(235, 243, 239);
+      doc.setFillColor(238, 241, 245);
       doc.rect(MARGIN, y - 4.2, CONTENT_W, 6.5, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9.2);
-      doc.setTextColor(23, 61, 50);
+      doc.setTextColor(22, 38, 59);
       doc.text(pdfSafe(title.toUpperCase()), MARGIN + 2.5, y + 0.2);
       y += 6.5;
     };
@@ -651,7 +651,7 @@ export function TypedRx({
       writeSectionTitle(title);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.setTextColor(35, 42, 39);
+      doc.setTextColor(38, 45, 56);
       // Preserve explicit Enter blank lines cleanly
       const rawParas = pdfSafe(text.replace(/\r\n/g, "\n")).split("\n");
       for (const para of rawParas) {
@@ -692,14 +692,14 @@ export function TypedRx({
       writeSectionTitle(heading);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.setTextColor(95, 105, 100);
+      doc.setTextColor(89, 98, 112);
       doc.text("Medicine", MARGIN + 2, y);
       doc.text("Dose", MARGIN + 72, y);
       doc.text("Frequency", MARGIN + 100, y);
       doc.text("Duration", MARGIN + 132, y);
       doc.text("Notes", MARGIN + 156, y);
       y += 2;
-      doc.setDrawColor(215, 222, 218);
+      doc.setDrawColor(215, 220, 227);
       doc.setLineWidth(0.25);
       doc.line(MARGIN, y, PAGE_W - MARGIN, y);
       y += 4.5;
@@ -712,7 +712,7 @@ export function TypedRx({
 
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
-        doc.setTextColor(20, 28, 25);
+        doc.setTextColor(27, 34, 44);
         doc.text(nameLines, MARGIN + 2, y);
 
         doc.setFont("helvetica", "normal");
@@ -723,7 +723,7 @@ export function TypedRx({
         doc.text(timingLines, MARGIN + 156, y);
 
         y += rowH;
-        doc.setDrawColor(238, 240, 239);
+        doc.setDrawColor(232, 235, 240);
         doc.line(MARGIN, y - 1.5, PAGE_W - MARGIN, y - 1.5);
       });
       y += 4;
@@ -734,7 +734,7 @@ export function TypedRx({
       writeSectionTitle("Advised Investigations");
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.setTextColor(35, 42, 39);
+      doc.setTextColor(38, 45, 56);
       investigations.forEach((inv, idx) => {
         const label = pdfSafe(`${idx + 1}. ${inv.name}${inv.bodyPart?.trim() ? ` - ${inv.bodyPart.trim()}` : ""}`);
         const lines = doc.splitTextToSize(label, CONTENT_W - 6);
@@ -777,11 +777,11 @@ export function TypedRx({
 
     if (followUp.trim()) {
       ensureSpace(14);
-      doc.setFillColor(246, 248, 246);
+      doc.setFillColor(244, 241, 234);
       doc.roundedRect(MARGIN, y - 2, CONTENT_W, 10, 1.5, 1.5, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9);
-      doc.setTextColor(23, 61, 50);
+      doc.setTextColor(22, 38, 59);
       doc.text(pdfSafe(`Follow-up: ${followUp.trim()}`), MARGIN + 3, y + 4.2);
       y += 13;
     }
@@ -853,11 +853,11 @@ export function TypedRx({
     doc.line(PAGE_W - MARGIN - 62, y, PAGE_W - MARGIN, y);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    doc.setTextColor(23, 61, 50);
+    doc.setTextColor(22, 38, 59);
     doc.text(pdfSafe(doctor), PAGE_W - MARGIN - 31, y + 4.5, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
-    doc.setTextColor(100, 108, 104);
+    doc.setTextColor(89, 98, 112);
     doc.text("MCh Plastic Surgery (AIIMS New Delhi) | DMC Reg. 76143", PAGE_W - MARGIN - 31, y + 8.5, {
       align: "center",
     });
@@ -866,7 +866,7 @@ export function TypedRx({
     const pageCount = doc.getNumberOfPages();
     for (let p = 1; p <= pageCount; p++) {
       doc.setPage(p);
-      doc.setDrawColor(220, 224, 222);
+      doc.setDrawColor(215, 220, 227);
       doc.line(MARGIN, 284, PAGE_W - MARGIN, 284);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
@@ -2132,10 +2132,10 @@ export function TypedRx({
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-gray-200 pb-3">
               <div>
-                <span className="inline-block mb-1 rounded-md bg-[#173d32] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                <span className="inline-block mb-1 rounded-md bg-[#16263b] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                   {mode === "discharge" ? "Discharge Summary" : "OPD Prescription"}
                 </span>
-                <h3 className="text-lg font-bold text-[#173d32]">{doctor}</h3>
+                <h3 className="text-lg font-bold text-[#16263b]">{doctor}</h3>
                 <p className="text-xs text-gray-500">
                   NABH-Accredited Surgical Care · Delhi &amp; NCR · DMC Reg. No. 76143 · +91 96672 07009
                 </p>
@@ -2151,7 +2151,7 @@ export function TypedRx({
                 <span><strong>Date:</strong> {new Date().toLocaleDateString("en-IN")}</span>
               </div>
               {mode === "discharge" && (
-                <div className="flex flex-wrap justify-between gap-2 border-t border-gray-200 pt-1.5 text-[#173d32]">
+                <div className="flex flex-wrap justify-between gap-2 border-t border-gray-200 pt-1.5 text-[#16263b]">
                   <span><strong>Date of Surgery:</strong> {formatDisplayDate(dateOfSurgery) || "—"}</span>
                   <span><strong>Date of Discharge:</strong> {formatDisplayDate(dateOfDischarge) || "—"}</span>
                 </div>
@@ -2171,37 +2171,37 @@ export function TypedRx({
               <>
                 {diagnosis.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Diagnosis</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Diagnosis</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{diagnosis}</pre>
                   </div>
                 )}
                 {procedurePerformed.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Procedure Done</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Procedure Done</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{procedurePerformed}</pre>
                   </div>
                 )}
                 {operativeFindings.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Operative Findings</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Operative Findings</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{operativeFindings}</pre>
                   </div>
                 )}
                 {dischargeAdvice.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Discharge</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Advice on Discharge</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{dischargeAdvice}</pre>
                   </div>
                 )}
                 {careAdvice.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Care</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Advice on Care</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{careAdvice}</pre>
                   </div>
                 )}
                 {medicationAdvice.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice on Medication</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Advice on Medication</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{medicationAdvice}</pre>
                   </div>
                 )}
@@ -2210,43 +2210,43 @@ export function TypedRx({
               <>
                 {notes.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Clinical Notes / Impression</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Clinical Notes / Impression</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{notes}</pre>
                   </div>
                 )}
                 {hpi.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">History of Presenting Illness</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">History of Presenting Illness</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{hpi}</pre>
                   </div>
                 )}
                 {pastHistory.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Past History</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Past History</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{pastHistory}</pre>
                   </div>
                 )}
                 {familyHistory.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Family History</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Family History</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{familyHistory}</pre>
                   </div>
                 )}
                 {ongoingMedication.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Ongoing Medication</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Ongoing Medication</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{ongoingMedication}</pre>
                   </div>
                 )}
                 {examination.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Examination</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Examination</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{examination}</pre>
                   </div>
                 )}
                 {procedurePlan.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Procedure Plan</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Procedure Plan</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{procedurePlan}</pre>
                   </div>
                 )}
@@ -2255,7 +2255,7 @@ export function TypedRx({
 
             {rows.some((r) => r.drug.trim()) && (
               <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1.5">
+                <p className="text-xs font-bold uppercase text-[#16263b] mb-1.5">
                   {mode === "discharge" ? "Discharge Medications (Rx)" : "Rx Medications"}
                 </p>
                 <ul className="space-y-1 text-xs">
@@ -2275,7 +2275,7 @@ export function TypedRx({
 
             {investigations.length > 0 && (
               <div>
-                <p className="text-xs font-bold uppercase text-[#173d32] mb-1.5">Advised Investigations</p>
+                <p className="text-xs font-bold uppercase text-[#16263b] mb-1.5">Advised Investigations</p>
                 <p className="text-xs text-gray-700">
                   {investigations.map((inv) => `${inv.name}${inv.bodyPart ? ` (${inv.bodyPart})` : ""}`).join(" · ")}
                 </p>
@@ -2286,25 +2286,25 @@ export function TypedRx({
               <>
                 {beforeSurgery.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Before Surgery Care</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Before Surgery Care</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{beforeSurgery}</pre>
                   </div>
                 )}
                 {dayOfSurgery.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">On Day of Surgery Prep Orders</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">On Day of Surgery Prep Orders</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{dayOfSurgery}</pre>
                   </div>
                 )}
                 {afterDischarge.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">After Discharge Care</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">After Discharge Care</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700">{afterDischarge}</pre>
                   </div>
                 )}
                 {advice.trim() && (
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#173d32] mb-1">Advice</p>
+                    <p className="text-xs font-bold uppercase text-[#16263b] mb-1">Advice</p>
                     <pre className="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed">{advice}</pre>
                   </div>
                 )}

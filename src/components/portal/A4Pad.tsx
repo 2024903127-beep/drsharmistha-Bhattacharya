@@ -244,50 +244,50 @@ function renderBaseLayer(
 
   if (letterhead) {
     if (pageIdx === 0) {
-      g.fillStyle = "#164B35";
+      g.fillStyle = "#16263b";
       g.font = "600 26px Georgia, serif";
       g.fillText("Dr. Sharmistha Bhattacharyya", 48, 66);
-      g.fillStyle = "#5F6B62";
+      g.fillStyle = "#596270";
       g.font = "13px Arial, sans-serif";
       g.fillText("MCh Plastic Surgery (AIIMS)  |  Plastic and Aesthetic Surgery", 48, 88);
       g.fillText("NABH-Accredited Surgical Care · Delhi & NCR  |  DMC Reg. No. 76143  |  +91 96672 07009", 48, 107);
-      g.strokeStyle = "#B99A65";
+      g.strokeStyle = "#c6a97a";
       g.lineWidth = 1.5;
       g.beginPath();
       g.moveTo(48, 122);
       g.lineTo(W - 48, 122);
       g.stroke();
-      g.fillStyle = "#17231B";
+      g.fillStyle = "#1b222c";
       g.font = "14px Arial, sans-serif";
       g.fillText(`Patient: ${patient}`, 48, 148);
       g.textAlign = "right";
       g.fillText(`Date: ${dateStr}`, W - 48, 148);
       g.textAlign = "left";
       g.font = "italic 600 34px Georgia, serif";
-      g.fillStyle = "#164B35";
+      g.fillStyle = "#16263b";
       g.fillText("Rx", 48, 200);
       top = 215;
     } else {
       // Compact continuation header gives generous vertical writing room on Pages 2+
-      g.fillStyle = "#164B35";
+      g.fillStyle = "#16263b";
       g.font = "600 17px Georgia, serif";
       g.fillText("Dr. Sharmistha Bhattacharyya", 48, 52);
       g.textAlign = "right";
-      g.fillStyle = "#5F6B62";
+      g.fillStyle = "#596270";
       g.font = "12px Arial, sans-serif";
       g.fillText(`Continuation Sheet  ·  Page ${pageIdx + 1} of ${totalPages}`, W - 48, 52);
       g.textAlign = "left";
-      g.strokeStyle = "#B99A65";
+      g.strokeStyle = "#c6a97a";
       g.lineWidth = 1.2;
       g.beginPath();
       g.moveTo(48, 64);
       g.lineTo(W - 48, 64);
       g.stroke();
-      g.fillStyle = "#17231B";
+      g.fillStyle = "#1b222c";
       g.font = "13px Arial, sans-serif";
       g.fillText(`Patient: ${patient}`, 48, 86);
       g.textAlign = "right";
-      g.fillStyle = "#5F6B62";
+      g.fillStyle = "#596270";
       g.fillText(`Date: ${dateStr}`, W - 48, 86);
       g.textAlign = "left";
       top = 104;
@@ -295,7 +295,7 @@ function renderBaseLayer(
   }
 
   if (ruled) {
-    g.strokeStyle = "#E5ECE5";
+    g.strokeStyle = "#e4dfd5";
     g.lineWidth = 1;
     for (let y = top + 30; y < H - 64; y += 34) {
       g.beginPath();
@@ -307,17 +307,17 @@ function renderBaseLayer(
 
   // Subtle multi-page footer so printed sheets never get mixed up
   if (totalPages > 1) {
-    g.strokeStyle = "#E5ECE5";
+    g.strokeStyle = "#e4dfd5";
     g.lineWidth = 1;
     g.beginPath();
     g.moveTo(48, H - 46);
     g.lineTo(W - 48, H - 46);
     g.stroke();
-    g.fillStyle = "#5F6B62";
+    g.fillStyle = "#596270";
     g.font = "11px Arial, sans-serif";
     g.fillText(`Dr. Sharmistha Bhattacharyya  ·  ${patient}  ·  ${dateStr}`, 48, H - 27);
     g.textAlign = "right";
-    g.fillStyle = "#164B35";
+    g.fillStyle = "#16263b";
     g.font = "600 11px Arial, sans-serif";
     g.fillText(`Page ${pageIdx + 1} of ${totalPages}`, W - 48, H - 27);
     g.textAlign = "left";
@@ -1712,7 +1712,7 @@ export function A4Pad({
 
       {/* ── Active A4 Sheet ── */}
       <div
-        className="pad-scroll mx-auto max-w-[794px] overflow-hidden rounded-lg bg-white shadow-[0_8px_30px_rgba(22,75,53,.15)]"
+        className="pad-scroll mx-auto max-w-[794px] overflow-hidden rounded-lg bg-white shadow-[0_8px_30px_rgba(22,38,59,.15)]"
         style={{ isolation: "isolate" }}
       >
         <div
@@ -1773,7 +1773,7 @@ export function A4Pad({
             aria-label="Close pages drawer"
             onClick={() => setGalleryOpen(false)}
           />
-          <div className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f7faf6] shadow-2xl">
+          <div className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f8f6f1] shadow-2xl">
             <div className="flex items-center justify-between border-b border-p-border bg-white px-5 py-4">
               <div>
                 <h2 className="text-lg sm:text-xl font-semibold text-p-primary">
